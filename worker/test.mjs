@@ -87,5 +87,17 @@ assert.deepEqual(localParts(at('2027-07-01T11:05:00Z'), 'America/New_York'), { d
 assert.equal(localParts(at('2027-01-05T05:00:00Z'), 'America/New_York').minutes, 0);
 await call('POST', '/subscribe', { subscription: sub, time: '07:00', tz: 'America/New_York' });
 await call('POST', '/unsubscribe', { endpoint: sub.endpoint }); assert.equal(kvStore.size, 0);
+// private tallies
+env.STATS_KEY = 'statskey123';
+kvStore.clear();
+assert.equal((await call('POST', '/event', { e: 'open', age: 0 })).status, 200);
+await call('POST', '/event', { e: 'open', age: 0 }); await call('POST', '/event', { e: 'open', age: 8 });
+await call('POST', '/event', { e: 'day_done', p: 'psalms' });
+assert.equal((await call('POST', '/event', { e: 'hack', age: 1 })).status, 400);
+assert.equal((await call('GET', '/stats')).status, 401);
+const sr = await worker.fetch(new Request('https://api.example/stats', { headers: { 'X-Stats-Key': 'statskey123', Origin: 'https://app.example' } }), env);
+const sj = await sr.json(); const day = new Date().toISOString().slice(0, 10);
+assert.equal(sj[day + ':open:d0'], 2); assert.equal(sj[day + ':open:d7_13'], 1); assert.equal(sj[day + ':day_done:psalms'], 1);
+assert.equal(Object.keys(sj).length, 3);
 assert.equal((await call('GET', '/nope')).status, 404);
 console.log('worker tests passed');

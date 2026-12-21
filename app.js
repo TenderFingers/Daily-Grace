@@ -47,7 +47,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -65,6 +65,7 @@
     }
     var base = fresh();
     Object.keys(base).forEach(function (k) { if (s[k] === undefined) s[k] = base[k]; });
+    if (!s.firstSeen) s.firstSeen = today();
     if (!s.price) s.price = PRICES[Math.floor(Math.random() * PRICES.length)];
     if (!PATHS[s.path] || (PATHS[s.path].id === 'eastertide' && !s.testMode)) s.path = 'start';
     return s;
@@ -91,7 +92,7 @@
     var u = state.unlock;
     if (!payOn() || !u || !u.token || u.free || u.exp - Date.now() > 3 * 86400000) return;
     api('/refresh', { token: u.token }).then(function (d) {
-      state.unlock = { token: d.token, exp: d.exp }; save(); route();
+      state.unlock = { token: d.token, exp: d.exp, sid: u.sid }; save(); route();
     }).catch(function (e) {
       if (e.status === 401 || e.status === 402) { if (u.exp < Date.now()) { state.unlock = null; save(); route(); } }
     });
@@ -237,18 +238,117 @@
     return html + '</div>';
   }
 
+  // ---------- prayer garden (only grows; nothing is lost on missed days) ----------
+  var justPrayed = null;
+  function totalPrayers() { return ORDER.reduce(function (n, id) { return n + doneCount(PATHS[id]); }, 0); }
+  function finishedPaths() { return ORDER.filter(function (id) { return !hidden(PATHS[id]) && PATHS[id].days.length && allDone(PATHS[id]); }); }
+  var STAGES = [[0, 'A seed'], [1, 'A sprout'], [4, 'A seedling'], [9, 'Growing'], [17, 'Leafy'], [30, 'Blooming'], [60, 'Fruitful']];
+  function stageOf(t) { var s = STAGES[0][1]; STAGES.forEach(function (x) { if (t >= x[0]) s = x[1]; }); return s; }
+  function gardenSvg() {
+    var t = totalPrayers(), fin = finishedPaths(), g = '', i, cx = 150, base = 136;
+    var h = Math.min(112, 12 + Math.round(t * 2.6));
+    g += '<ellipse cx="150" cy="144" rx="136" ry="11" fill="#8a6b4a" opacity="0.35"/>';
+    if (t === 0) {
+      g += '<ellipse cx="150" cy="138" rx="8" ry="5.5" fill="#8a6b4a"/>';
+    } else {
+      g += '<path d="M' + cx + ' ' + base + ' C' + (cx + 3) + ' ' + (base - h * 0.4) + ' ' + (cx - 3) + ' ' + (base - h * 0.7) + ' ' + cx + ' ' + (base - h) + '" stroke="#4f8f5b" stroke-width="4" fill="none" stroke-linecap="round"/>';
+      var leaves = Math.min(12, Math.ceil(t / 2.5));
+      for (i = 0; i < leaves; i++) {
+        var f = leaves === 1 ? 0.6 : i / (leaves - 1);
+        var y = base - 10 - (h - 18) * f, side = i % 2 ? 1 : -1, len = 11 + Math.min(6, i * 0.6);
+        g += '<ellipse cx="' + (cx + side * len * 0.9) + '" cy="' + y.toFixed(1) + '" rx="' + len + '" ry="' + (len * 0.36).toFixed(1) + '" transform="rotate(' + (side * -28) + ' ' + cx + ' ' + y.toFixed(1) + ')" fill="' + (i % 3 ? '#5b9d67' : '#4f8f5b') + '"/>';
+      }
+      var flowers = t >= 30 ? Math.min(6, 1 + Math.floor((t - 30) / 12)) : 0;
+      for (i = 0; i < flowers; i++) {
+        var fx = cx + (i === 0 ? 0 : (i % 2 ? 1 : -1) * (14 + Math.floor(i / 2) * 14));
+        var fy = base - h + (i === 0 ? -2 : 14 + Math.floor(i / 2) * 16);
+        var cols = ['#e07a8a', '#e5b04f', '#b98ad8'];
+        for (var k = 0; k < 5; k++) { var a = k * 72 * Math.PI / 180; g += '<circle cx="' + (fx + Math.cos(a) * 6).toFixed(1) + '" cy="' + (fy + Math.sin(a) * 6).toFixed(1) + '" r="4.6" fill="' + cols[i % 3] + '"/>'; }
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="3.4" fill="#c98a1b"/>';
+      }
+      if (t >= 60) {
+        var fruits = Math.min(5, 1 + Math.floor((t - 60) / 15));
+        for (i = 0; i < fruits; i++) g += '<circle cx="' + (cx + (i % 2 ? 22 : -22) + (i > 1 ? (i % 2 ? 12 : -12) : 0)) + '" cy="' + (base - h * (0.35 + 0.1 * i)).toFixed(1) + '" r="5.5" fill="#d9822b"/>';
+      }
+    }
+    var pal = ['#e07a8a', '#e5b04f', '#b98ad8', '#6db4d6', '#d9822b', '#7bb88a'];
+    fin.forEach(function (id, j) {
+      var x = 20 + (j * 260 / Math.max(fin.length, 1)) % 260; if (Math.abs(x - 150) < 22) x += x < 150 ? -26 : 26;
+      var c = pal[j % pal.length];
+      g += '<path d="M' + x + ' 142 L' + x + ' 124" stroke="#4f8f5b" stroke-width="2.5" stroke-linecap="round"/>';
+      for (var k2 = 0; k2 < 5; k2++) { var a2 = k2 * 72 * Math.PI / 180; g += '<circle cx="' + (x + Math.cos(a2) * 4.4).toFixed(1) + '" cy="' + (122 + Math.sin(a2) * 4.4).toFixed(1) + '" r="3.2" fill="' + c + '"/>'; }
+      g += '<circle cx="' + x + '" cy="122" r="2.4" fill="#c98a1b"/>';
+    });
+    return '<svg class="garden" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden: ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
+  }
+  function gardenCard() {
+    var t = totalPrayers();
+    return '<section class="card garden-card">' + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p></section>';
+  }
+  // ---------- check-in: how is your heart today? ----------
+  var MOODS = [
+    { k: 'anxious', label: 'Anxious', p: 'still', d: 11 }, { k: 'tired', label: 'Worn out', p: 'still', d: 3 },
+    { k: 'grateful', label: 'Grateful', p: 'psalms', d: 12 }, { k: 'joyful', label: 'Joyful', p: 'fruit', d: 3 },
+    { k: 'grieving', label: 'Grieving', p: 'whole', d: 5 }, { k: 'lonely', label: 'Lonely', p: 'psalms', d: 4 },
+    { k: 'restless', label: 'Restless', p: 'psalms', d: 8 }, { k: 'weighed', label: 'Weighed down', p: 'psalms', d: 9 },
+    { k: 'waiting', label: 'Waiting', p: 'psalms', d: 14 }
+  ];
+  function checkinCard() {
+    var cur = state.mood && state.mood.date === today() ? state.mood.k : null, m = null;
+    MOODS.forEach(function (x) { if (x.k === cur) m = x; });
+    if (m && PATHS[m.p] && getDay(PATHS[m.p], m.d)) {
+      var d = getDay(PATHS[m.p], m.d);
+      return '<section class="card"><p class="eyebrow">A prayer for how you feel</p><h2>' + esc(d.title) + '</h2><p class="muted small">' + esc(PATHS[m.p].name) + ' · ' + esc(d.ref) + '</p>' +
+        '<div class="row"><a class="btn" href="#' + m.p + '-' + m.d + '">Pray this one</a><button class="btn ghost" type="button" data-mood="">Change</button></div></section>';
+    }
+    return '<section class="card"><p class="eyebrow">Check in</p><h2>How is your heart today?</h2><p class="muted small">Tap one and we will suggest a prayer. Or skip this and follow your path.</p>' +
+      '<div class="chips">' + MOODS.map(function (x) { return '<button class="chip" type="button" data-mood="' + x.k + '">' + esc(x.label) + '</button>'; }).join('') + '</div></section>';
+  }
+  // ---------- where next ----------
+  function suggestNext(cur) {
+    var pref = ['psalms', 'fruit', 'lords', 'still', 'grace', 'abide', 'whole', 'sermon'], out = [];
+    ORDER.forEach(function (id) {
+      var q = PATHS[id];
+      if (id === cur.id || hidden(q) || !q.dated || allDone(q) || doneCount(q) > 0) return;
+      if (nextOpen(q) !== null && today() >= q.days[0].date) out.push(q);
+    });
+    pref.forEach(function (id) { var q = PATHS[id]; if (id !== cur.id && !hidden(q) && doneCount(q) === 0) out.push(q); });
+    return out.slice(0, 2);
+  }
+  function nextCard(cur) {
+    var l = suggestNext(cur);
+    if (!l.length) return '';
+    return '<section class="card"><p class="eyebrow">Where next?</p><h2>Keep going</h2>' + l.map(function (q) {
+      return '<div class="row spread"><div><strong>' + esc(q.name) + '</strong><p class="muted small">' + esc(q.blurb) + '</p></div><button class="btn" type="button" data-pick="' + q.id + '">Start</button></div>';
+    }).join('') + '</section>';
+  }
+  // ---------- private counts (off unless config turns them on): no names, no ids, just tallies ----------
+  function ping(e, p) {
+    if (!CFG.COUNTS_LIVE || !CFG.API_BASE) return;
+    var age = dayNum(today()) - dayNum(state.firstSeen || today());
+    try { fetch(CFG.API_BASE.replace(/\/$/, '') + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: e, age: age, p: p || '' }), keepalive: true }).catch(function () { }); } catch (x) { /* ignore */ }
+  }
+
   function viewToday() {
     if (hidden(PATHS[state.path])) state.path = 'start';
     var p = PATHS[state.path];
     var s = streak();
     var nd = nextOpen(p);
-    var h = '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
+    var h = '';
+    if (justPrayed) {
+      var jp = justPrayed;
+      h += '<section class="card amen"><p class="eyebrow">Amen</p><h2>' + (jp.finished ? 'You finished ' + esc(jp.path) + '.' : 'Thank you for praying.') + '</h2>' +
+        '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
+        '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p></section>';
+    }
+    h += '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
       '<div><h2>' + (s === 1 ? '1 day streak' : s + ' day streak') + '</h2>' +
-      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div>' + dots(p) + '</section>';
+      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div>' + dots(p) + '</section>' + gardenCard() + checkinCard();
     if (allDone(p)) {
       h += '<section class="card"><p class="eyebrow">All done</p><h1>You finished ' + esc(p.name) + '</h1>' +
         '<p class="read">Thank you for praying along. Tell us what worked and what did not.</p>' +
-        '<div class="row"><a class="btn" href="#plan">Share my results</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
+        '<div class="row"><a class="btn" href="#plan">Share my results</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>' + nextCard(p);
     } else if (nd !== null) {
       var d = getDay(p, nd);
       h += '<section class="card"><p class="eyebrow">' + (p.dated ? niceDate(d.date) + ' · ' : '') + 'Day ' + d.day + ' · about 5 minutes</p><h1>' + esc(d.title) + '</h1>' +
@@ -267,21 +367,36 @@
     return h;
   }
 
+  function pathCard(p) {
+    var id = p.id, active = state.path === id;
+    var pct = Math.round(100 * doneCount(p) / p.days.length);
+    var badge = active ? '<span class="badge">Following</span>' : (!isPaidPath(p) ? '<span class="badge soft">Free</span>' : (payOn() && !unlocked() ? '<span class="badge soft">Plan</span>' : ''));
+    return '<section class="card"><div class="row spread"><h2>' + esc(p.name) + '</h2>' + badge + '</div>' +
+      '<p class="muted small">' + esc(p.blurb) + '</p>' +
+      '<div class="bar" role="img" aria-label="' + pct + ' percent done"><span style="width:' + pct + '%"></span></div>' +
+      '<p class="muted small">' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' +
+      '<div class="row"><button class="btn' + (active ? ' ghost' : '') + '" type="button" data-pick="' + id + '">' + (active ? 'Go to today' : 'Follow this path') + '</button>' +
+      '<a class="btn ghost" href="#list-' + id + '">See all days</a></div></section>';
+  }
   function viewPaths() {
-    var h = '<h1>Paths</h1><p class="muted">Pick the series you want to follow today.</p>';
+    var seasons = [], any = [], coming = [];
     ORDER.forEach(function (id) {
       var p = PATHS[id];
       if (hidden(p)) return;
-      var active = state.path === id;
-      var pct = Math.round(100 * doneCount(p) / p.days.length);
-      h += '<section class="card"><div class="row spread"><h2>' + esc(p.name) + '</h2>' + (active ? '<span class="badge">Following</span>' : (payOn() && isPaidPath(p) && !unlocked() ? '<span class="badge soft">Plan</span>' : '')) + '</div>' +
-        '<p class="muted small">' + esc(p.blurb) + '</p>' +
-        '<div class="bar" role="img" aria-label="' + pct + ' percent done"><span style="width:' + pct + '%"></span></div>' +
-        '<p class="muted small">' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' +
-        '<div class="row"><button class="btn' + (active ? ' ghost' : '') + '" type="button" data-pick="' + id + '">' + (active ? 'Go to today' : 'Follow this path') + '</button>' +
-        '<a class="btn ghost" href="#list-' + id + '">See all days</a></div></section>';
+      if (!p.dated) any.push(p);
+      else if (p.days[0].date > today()) coming.push(p);
+      else seasons.push(p);
     });
-    h += '<section class="card"><h2>Test mode</h2><p class="muted small">For testers and demos. Unlocks every day of Lent, Easter and Advent so you can read ahead. Real users will not see this.</p>' +
+    coming.sort(function (x, y) { return x.days[0].date < y.days[0].date ? -1 : 1; });
+    var h = '<h1>Paths</h1><p class="muted">Pick the series you want to follow today.</p>';
+    function group(title, note, list) {
+      if (!list.length) return '';
+      return '<h2 class="grp">' + title + '</h2>' + (note ? '<p class="muted small">' + note + '</p>' : '') + list.map(pathCard).join('');
+    }
+    h += group('Seasons', 'Paths tied to the church year. Each day opens on its date.', seasons);
+    h += group('Any time', 'Start whenever you like and go at your own pace.', any);
+    h += group('Coming up', 'These open soon. Each shows its start date.', coming);
+    h += '<section class="card"><h2>Test mode</h2><p class="muted small">For testers and demos. Unlocks every day of every dated path so you can read ahead. Real users will not see this.</p>' +
       '<label class="check"><input type="checkbox" id="testmode"' + (state.testMode ? ' checked' : '') + '> Unlock all days</label></section>';
     return h;
   }
@@ -289,17 +404,17 @@
   function viewList(id) {
     var p = PATHS[id];
     if (!p || hidden(p)) return '<h1>Not found</h1><a class="btn" href="#paths">Paths</a>';
-    var h = '<h1>' + esc(p.name) + '</h1><div class="list">';
-    p.days.forEach(function (d) {
+    var nd = nextOpen(p), offs = [0, 26, 44, 26];
+    var h = '<h1>' + esc(p.name) + '</h1><p class="muted small">' + doneCount(p) + ' of ' + p.days.length + ' days finished</p><div class="map">';
+    p.days.forEach(function (d, i) {
       var done = isDone(p, d.day), open = isOpen(p, d.day);
-      h += '<a class="item' + (open ? '' : ' locked') + '" href="#' + p.id + '-' + d.day + '"><span class="t"><span class="eyebrow">Day ' + d.day + (p.dated ? ' · ' + niceDate(d.date) : '') + '</span><strong>' +
+      var cls = 'node' + (done ? ' done' : '') + (!open ? ' locked' : '') + (d.day === nd ? ' next' : '');
+      h += '<a class="' + cls + '" style="margin-left:' + offs[i % 4] + 'px" href="#' + p.id + '-' + d.day + '"><span class="n">' + (done ? '✓' : d.day) + '</span><span class="t"><span class="eyebrow">Day ' + d.day + (p.dated ? ' · ' + niceDate(d.date) : '') + '</span><strong>' +
         esc(d.title) + '</strong><span class="muted small">' + esc(d.ref) + '</span></span>' +
-        (done ? '<span class="badge">Done</span>' : (!open ? '<span class="badge soft">Locked</span>' : (!hasAccess(p) ? '<span class="badge soft">Plan</span>' : ''))) + '</a>';
+        (!open ? '<span class="badge soft">Locked</span>' : (!done && !hasAccess(p) ? '<span class="badge soft">Plan</span>' : '')) + '</a>';
     });
     return h + '</div>';
   }
-
-
   // "Also appears in": other places the same passage is used (exact match or overlapping verses).
   function parseRef(r) {
     var m = /^(.+?) (\d+)(?::(\d+)(?:-(\d+))?)?$/.exec(r);
@@ -453,7 +568,7 @@
     if (payOn()) {
       var box;
       if (unlocked()) {
-        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
+        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (state.unlock.sid && !state.unlock.free ? '<p class="muted small">Using another phone? Copy your unlock link and open it there. Keep it private, since anyone with it can unlock.</p><div class="row"><button class="btn ghost" type="button" id="copyunlock">Copy my unlock link</button></div>' : '') + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
       } else {
         box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>Every path, every season</h2>' +
           '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Lent, Advent, Christmastide and Eastertide</li><li>Everything else stays free: Start here, Easter, Stillness, Abiding, Wholeness, the Sermon on the Mount, Fruit of the Spirit, the Lord’s Prayer, Means of Grace, Psalms and Praying for Our Country</li></ul>' + planButtons() + '</section>' + codeBox();
@@ -552,6 +667,7 @@
   function route() {
     if (breathTimer || breathOverlay) endBreath('');
     var hash = (location.hash || '#today').slice(1);
+    if (hash !== 'today') justPrayed = null;
     var html, active = 'today', m;
     if ((m = new RegExp('^(' + PATHRE + ')-(\\d+)$').exec(hash))) { html = viewDay(m[1], +m[2]); active = 'paths'; }
     else if ((m = /^day-(\d+)$/.exec(hash))) { hash = 'start-' + m[1]; html = viewDay('start', +m[1]); active = 'paths'; }
@@ -582,7 +698,7 @@
     var um = /^unlock-(cs_[A-Za-z0-9_]+)$/.exec(hash);
     if (um) {
       api('/verify?session_id=' + um[1]).then(function (d) {
-        state.unlock = { token: d.token, exp: d.exp }; save(); toast('Unlocked. Thank you!'); location.hash = '#today';
+        state.unlock = { token: d.token, exp: d.exp, sid: um[1] }; save(); toast('Unlocked. Thank you!'); location.hash = '#today';
       }).catch(function () {
         var el = document.getElementById('unlockmsg');
         if (el) el.innerHTML = 'We could not confirm that payment yet. If you were charged, wait a minute and <a href="#' + hash + '">try again</a>, or contact us and we will sort it out.';
@@ -611,8 +727,11 @@
       on('breathe', 'click', function () { startBreath(d && d.pause); });
       on('complete', 'click', function () {
         if (!isDone(p, n)) {
+          var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
+          justPrayed = { path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
           save();
+          ping('day_done', p.id);
           toast('Day ' + n + ' complete');
         }
         location.hash = '#today';
@@ -634,6 +753,12 @@
         window.speechSynthesis.speak(u);
       });
     }
+    document.querySelectorAll('[data-mood]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-mood');
+        state.mood = k ? { k: k, date: today() } : null; save(); route();
+      });
+    });
     document.querySelectorAll('[data-pick]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.path = b.getAttribute('data-pick');
@@ -641,6 +766,9 @@
         location.hash = '#today';
         route();
       });
+    });
+    on('copyunlock', 'click', function () {
+      if (state.unlock && state.unlock.sid) copyText(location.origin + location.pathname + '#unlock-' + state.unlock.sid);
     });
     on('testmode', 'change', function (e) {
       state.testMode = e.target.checked;
@@ -690,4 +818,5 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   });
   route();
+  if (state.lastOpenPing !== today()) { state.lastOpenPing = today(); save(); ping('open'); }
 })();

@@ -43,7 +43,7 @@ function cors(env, req) {
   return {
     'Access-Control-Allow-Origin': origin && origin === allowed ? origin : allowed,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Stats-Key',
     'Vary': 'Origin'
   };
 }
@@ -175,6 +175,29 @@ async function sendDue(env, nowMs) {
   return sent;
 }
 
+// ---------- private tallies: no names, no ids, no IP. Just counts per day. ----------
+function ageBucket(a) {
+  a = Math.floor(+a);
+  if (!(a >= 0)) return 'd0';
+  if (a === 0) return 'd0'; if (a === 1) return 'd1'; if (a <= 6) return 'd2_6';
+  if (a <= 13) return 'd7_13'; if (a <= 29) return 'd14_29'; return 'd30p';
+}
+async function event(env, req) {
+  var b = await req.json().catch(function () { return {}; });
+  if (b.e !== 'open' && b.e !== 'day_done') return json(env, req, { error: 'bad event' }, 400);
+  var tag = b.e === 'open' ? ageBucket(b.age) : (/^[a-z]{2,12}$/.test(String(b.p || '')) ? b.p : 'x');
+  var key = 'm:' + new Date().toISOString().slice(0, 10) + ':' + b.e + ':' + tag;
+  var n = parseInt((await env.SUBS.get(key)) || '0', 10) + 1;
+  await env.SUBS.put(key, String(n), { expirationTtl: 60 * 60 * 24 * 400 });
+  return json(env, req, { ok: true });
+}
+async function stats(env, req) {
+  if (!env.STATS_KEY || req.headers.get('X-Stats-Key') !== env.STATS_KEY) return json(env, req, { error: 'no' }, 401);
+  var out = {}, list = await env.SUBS.list({ prefix: 'm:' });
+  for (var k of list.keys) out[k.name.slice(2)] = parseInt((await env.SUBS.get(k.name)) || '0', 10);
+  return json(env, req, out);
+}
+
 export default {
   async fetch(req, env) {
     var url = new URL(req.url);
@@ -186,6 +209,8 @@ export default {
       if (req.method === 'POST' && url.pathname === '/redeem') return await redeem(env, req);
       if (req.method === 'POST' && url.pathname === '/subscribe') return await subscribe(env, req);
       if (req.method === 'POST' && url.pathname === '/unsubscribe') return await unsubscribe(env, req);
+      if (req.method === 'POST' && url.pathname === '/event') return await event(env, req);
+      if (req.method === 'GET' && url.pathname === '/stats') return await stats(env, req);
       return json(env, req, { error: 'not found' }, 404);
     } catch (e) {
       return json(env, req, { error: e.message || 'error' }, e.status && e.status < 500 ? 400 : 500);
