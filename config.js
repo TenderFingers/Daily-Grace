@@ -6,7 +6,7 @@ window.ML_CONFIG = {
   PRICE_YEARLY: null,      // shown on the plan page, e.g. 49.99 (must match the Stripe price)
   PRICE_MONTHLY: null,     // e.g. 6.99 (must match the Stripe price)
   PORTAL_URL: '',          // Stripe customer portal link, so people can cancel or change their plan
-  FREE_PATHS: ['start', 'easter', 'still', 'abide', 'whole', 'sermon', 'fruit', 'lords', 'grace', 'psalms', 'country'],  // everything else (Lent, Advent, Christmastide, Eastertide) is paid
+  FREE_PATHS: ['start', 'easter', 'still', 'abide', 'whole', 'sermon', 'fruit', 'lords', 'grace', 'psalms', 'night', 'country'],  // everything else (Lent, Advent, Christmastide, Eastertide) is paid
   COUNTS_LIVE: false,      // true = send private tallies (opens, days prayed) to your Worker; no names or ids
   VAPID_PUBLIC_KEY: ''     // for daily reminders; leave empty to keep reminders off
 };

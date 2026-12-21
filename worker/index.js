@@ -126,9 +126,11 @@ async function subscribe(env, req) {
   var b = await req.json().catch(function () { return {}; });
   var sub = b.subscription;
   if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.indexOf('https://') !== 0) return json(env, req, { error: 'bad subscription' }, 400);
-  if (!/^\d\d:\d\d$/.test(b.time || '')) return json(env, req, { error: 'bad time' }, 400);
+  var t1 = b.time || '', t2 = b.time2 || '';
+  var okT = function (t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t); };
+  if ((t1 && !okT(t1)) || (t2 && !okT(t2)) || (!t1 && !t2)) return json(env, req, { error: 'bad time' }, 400);
   try { new Intl.DateTimeFormat('en-US', { timeZone: b.tz }); } catch (e) { return json(env, req, { error: 'bad timezone' }, 400); }
-  await env.SUBS.put(await subKey(sub.endpoint), JSON.stringify({ endpoint: sub.endpoint, time: b.time, tz: b.tz, last: '' }));
+  await env.SUBS.put(await subKey(sub.endpoint), JSON.stringify({ endpoint: sub.endpoint, time: t1, time2: t2, tz: b.tz, last: '', last2: '' }));
   return json(env, req, { ok: true });
 }
 async function unsubscribe(env, req) {
@@ -163,12 +165,18 @@ async function sendDue(env, nowMs) {
     for (var i = 0; i < page.keys.length; i++) {
       var k = page.keys[i].name, raw = await env.SUBS.get(k);
       if (!raw) continue;
-      var s = JSON.parse(raw), lp = localParts(nowMs, s.tz);
-      var want = parseInt(s.time.slice(0, 2), 10) * 60 + parseInt(s.time.slice(3), 10);
-      if (lp.minutes < want || lp.minutes >= want + 15 || s.last === lp.date) continue;
+      var s = JSON.parse(raw), lp = localParts(nowMs, s.tz), due = false, dirty = false;
+      var slots = [['time', 'last'], ['time2', 'last2']];
+      for (var q = 0; q < slots.length; q++) {
+        var tm = s[slots[q][0]];
+        if (!tm) continue;
+        var want = parseInt(tm.slice(0, 2), 10) * 60 + parseInt(tm.slice(3), 10);
+        if (lp.minutes >= want && lp.minutes < want + 15 && s[slots[q][1]] !== lp.date) { due = slots[q][1]; break; }
+      }
+      if (!due) continue;
       var r = await sendPush(env, s.endpoint, Math.floor(nowMs / 1000));
       if (r.status === 404 || r.status === 410) { await env.SUBS.delete(k); continue; }
-      if (r.ok) { s.last = lp.date; await env.SUBS.put(k, JSON.stringify(s)); sent++; }
+      if (r.ok) { s[due] = lp.date; await env.SUBS.put(k, JSON.stringify(s)); sent++; }
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);

@@ -81,8 +81,19 @@ assert.equal(await sendDue(env, at('2027-01-06T12:01:00Z')), 1, 'next day');
 const jwt = (await vapidJwt(env, 'https://push.example', 1000)).split('.');
 assert.equal(JSON.parse(Buffer.from(jwt[1], 'base64url')).aud, 'https://push.example');
 assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(jwt[2], 'base64url'), new TextEncoder().encode(jwt[0] + '.' + jwt[1])));
+// optional evening reminder: second time, own once-a-day flag
+assert.equal((await call('POST', '/subscribe', { subscription: sub, time: '07:00', time2: '9pm', tz: 'America/New_York' })).status, 400);
+assert.equal((await call('POST', '/subscribe', { subscription: sub, time: '', time2: '', tz: 'America/New_York' })).status, 400);
+assert.equal((await call('POST', '/subscribe', { subscription: sub, time: '07:00', time2: '21:30', tz: 'America/New_York' })).status, 200);
+assert.equal(await sendDue(env, at('2027-01-06T02:35:00Z')), 1, 'evening time (21:35 ET) sends');
+assert.equal(await sendDue(env, at('2027-01-06T02:40:00Z')), 0, 'evening only once a day');
+assert.equal(await sendDue(env, at('2027-01-07T12:05:00Z')), 1, 'morning time still sends the next day');
+assert.equal((await call('POST', '/subscribe', { subscription: sub, time: '', time2: '21:30', tz: 'America/New_York' })).status, 200);
+assert.equal(await sendDue(env, at('2027-01-08T02:31:00Z')), 1, 'evening only subscription sends');
+await call('POST', '/subscribe', { subscription: sub, time: '07:00', tz: 'America/New_York' });
+
 // dead subscriptions are removed; midnight and DST handled by the time zone
-pushStatus = 410; await sendDue(env, at('2027-01-07T12:01:00Z')); assert.equal(kvStore.size, 0);
+pushStatus = 410; await sendDue(env, at('2027-01-08T12:01:00Z')); assert.equal(kvStore.size, 0);
 assert.deepEqual(localParts(at('2027-07-01T11:05:00Z'), 'America/New_York'), { date: '2027-07-01', minutes: 7 * 60 + 5 });
 assert.equal(localParts(at('2027-01-05T05:00:00Z'), 'America/New_York').minutes, 0);
 await call('POST', '/subscribe', { subscription: sub, time: '07:00', tz: 'America/New_York' });
