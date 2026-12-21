@@ -271,6 +271,15 @@
       [[30,22],[62,40],[96,16],[130,34],[196,20],[226,46],[272,64],[20,68],[170,50]].forEach(function (q, k) { g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (k % 3 ? 1.1 : 1.6) + '" fill="#ffffff" opacity="' + (k % 2 ? 0.6 : 0.9) + '"/>'; });
       g += '<circle cx="250" cy="30" r="14" fill="#f3e6b3"/><circle cx="256" cy="26" r="12" fill="#1d2b45"/>';
     }
+    if (!eve) {
+      g += '<defs><linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec9ee"/><stop offset="1" stop-color="#e4f3fb"/></linearGradient><clipPath id="gclip"><rect width="300" height="156" rx="14"/></clipPath></defs><g clip-path="url(#gclip)">' +
+        '<rect width="300" height="156" fill="url(#gsky)"/>' +
+        '<circle cx="248" cy="32" r="24" fill="#fff3c4" opacity="0.45"/><circle cx="248" cy="32" r="14" fill="#ffe27a"/>' +
+        '<g fill="#ffffff" opacity="0.92"><ellipse cx="70" cy="34" rx="24" ry="8"/><ellipse cx="88" cy="28" rx="16" ry="8"/><ellipse cx="176" cy="52" rx="20" ry="6.5"/><ellipse cx="190" cy="47" rx="12" ry="6"/></g>' +
+        '<path d="M0 112 Q60 90 130 106 T300 98 V156 H0Z" fill="#bfe3a9"/><path d="M0 128 Q80 108 160 124 T300 116 V156 H0Z" fill="#9ed384"/><path d="M0 142 Q150 128 300 142 V156 H0Z" fill="#83c46d"/>' +
+        '<g fill="#ffffff" opacity="0.9"><circle cx="34" cy="136" r="1.8"/><circle cx="262" cy="132" r="1.8"/><circle cx="82" cy="148" r="1.6"/><circle cx="226" cy="148" r="1.6"/></g>' +
+        '<g fill="#f3c24f"><circle cx="48" cy="146" r="1.6"/><circle cx="248" cy="146" r="1.6"/><circle cx="14" cy="130" r="1.5"/></g></g>';
+    }
     g += '<ellipse cx="150" cy="144" rx="136" ry="11" fill="#8a6b4a" opacity="0.35"/>';
     if (t === 0) {
       g += '<ellipse cx="150" cy="138" rx="8" ry="5.5" fill="#8a6b4a"/>';
