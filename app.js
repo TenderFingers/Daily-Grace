@@ -37,12 +37,17 @@
   PATHS.abide = { id: 'abide', name: 'Abiding', blurb: '10 days, any time. Living in Christ and in each other.', days: (window.ABIDE && window.ABIDE.days) || [], scripture: (window.ABIDE && window.ABIDE.scripture) || {}, doneKey: 'doneAbide', noteKey: 'notesAbide', dated: false };
   PATHS.whole = { id: 'whole', name: 'Wholeness', blurb: '10 days, any time. Healing, grace, and being made whole.', days: (window.WHOLE && window.WHOLE.days) || [], scripture: (window.WHOLE && window.WHOLE.scripture) || {}, doneKey: 'doneWhole', noteKey: 'notesWhole', dated: false };
   PATHS.sermon = { id: 'sermon', name: 'Sermon on the Mount', blurb: '18 days, any time. Walk through Jesus\u2019 teaching in Matthew 5\u20137.', days: (window.SERMON && window.SERMON.days) || [], scripture: (window.SERMON && window.SERMON.scripture) || {}, doneKey: 'doneSermon', noteKey: 'notesSermon', dated: false };
-  var ORDER = ['start', 'advent', 'christmas', 'lent', 'easter', 'eastertide', 'still', 'abide', 'whole', 'sermon'];
+  PATHS.fruit = { id: 'fruit', name: 'Fruit of the Spirit', blurb: '10 days, any time. Love, joy, peace and the rest, one fruit a day.', days: (window.FRUIT && window.FRUIT.days) || [], scripture: (window.FRUIT && window.FRUIT.scripture) || {}, doneKey: 'doneFruit', noteKey: 'notesFruit', dated: false };
+  PATHS.lords = { id: 'lords', name: 'The Lord\u2019s Prayer', blurb: '9 days, any time. The prayer Jesus taught, one phrase a day.', days: (window.LORDS && window.LORDS.days) || [], scripture: (window.LORDS && window.LORDS.scripture) || {}, doneKey: 'doneLords', noteKey: 'notesLords', dated: false };
+  PATHS.grace = { id: 'grace', name: 'Means of Grace', blurb: '10 days, any time. The ordinary ways God meets us, in the Wesleyan tradition.', days: (window.GRACE && window.GRACE.days) || [], scripture: (window.GRACE && window.GRACE.scripture) || {}, doneKey: 'doneGrace', noteKey: 'notesGrace', dated: false };
+  PATHS.psalms = { id: 'psalms', name: 'Psalms', blurb: '14 days, any time. The prayer book of the Bible, one psalm a day.', days: (window.PSALMS && window.PSALMS.days) || [], scripture: (window.PSALMS && window.PSALMS.scripture) || {}, doneKey: 'donePsalms', noteKey: 'notesPsalms', dated: false };
+  PATHS.country = { id: 'country', name: 'Praying for Our Country', blurb: '7 days, Jun 28 to Jul 4, 2027. Open to everyone, whatever your politics. Free.', days: (window.COUNTRY && window.COUNTRY.days) || [], scripture: (window.COUNTRY && window.COUNTRY.scripture) || {}, doneKey: 'doneCountry', noteKey: 'notesCountry', dated: true };
+  var ORDER = ['start', 'advent', 'christmas', 'lent', 'easter', 'eastertide', 'still', 'abide', 'whole', 'sermon', 'fruit', 'lords', 'grace', 'psalms', 'country'];
   var PATHRE = ORDER.join('|');
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, price: null, unlock: null, pushOn: false, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -74,7 +79,7 @@
   // ---------- payments (off unless config.js turns them on) ----------
   var CFG = window.ML_CONFIG || {};
   function payOn() { return !!(CFG.PAYMENTS_LIVE && CFG.API_BASE); }
-  function isPaidPath(p) { return (CFG.FREE_PATHS || ['start', 'easter']).indexOf(p.id) < 0; }
+  function isPaidPath(p) { return (CFG.FREE_PATHS || ['start', 'easter', 'still', 'abide', 'whole', 'sermon', 'fruit', 'lords', 'grace', 'psalms', 'country']).indexOf(p.id) < 0; }
   function unlocked() { return !!(state.unlock && state.unlock.token && state.unlock.exp > Date.now()); }
   function hasAccess(p) { return !payOn() || !isPaidPath(p) || unlocked(); }
   function api(path, body) {
@@ -106,7 +111,7 @@
       '<div class="row"><button class="btn ghost" id="redeem" type="button">Use code</button></div><p class="muted small" id="codemsg"></p></section>';
   }
   function paywall(p) {
-    return '<section class="card"><p class="read">' + esc(p.name) + ' is part of the Morning Light plan. Start here and Easter are always free.</p>' + planButtons() +
+    return '<section class="card"><p class="read">' + esc(p.name) + ' is part of the Morning Light plan. Every path except Lent, Advent, Christmastide and Eastertide is free.</p>' + planButtons() +
       '<div class="row"><a class="btn ghost" href="#paths">See paths</a></div></section>' + codeBox();
   }
   function isoOf(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -294,6 +299,35 @@
     return h + '</div>';
   }
 
+
+  // "Also appears in": other places the same passage is used (exact match or overlapping verses).
+  function parseRef(r) {
+    var m = /^(.+?) (\d+)(?::(\d+)(?:-(\d+))?)?$/.exec(r);
+    if (!m) return null;
+    var v1 = m[3] ? +m[3] : 1, v2 = m[4] ? +m[4] : (m[3] ? +m[3] : 999);
+    return { b: m[1], c: m[2], v1: v1, v2: v2 };
+  }
+  function alsoIn(p, d) {
+    var a = parseRef(d.ref), out = [];
+    ORDER.forEach(function (id) {
+      var q = PATHS[id];
+      if (!q || hidden(q)) return;
+      (q.days || []).forEach(function (e) {
+        if (id === p.id && e.day === d.day) return;
+        var same = e.ref === d.ref, b = parseRef(e.ref);
+        if (!same && a && b && a.b === b.b && a.c === b.c && a.v1 <= b.v2 && b.v1 <= a.v2) same = true;
+        if (same) out.push({ id: id, name: q.name, day: e.day, title: e.title, ref: e.ref });
+      });
+    });
+    return out;
+  }
+  function alsoCard(p, d) {
+    var list = alsoIn(p, d);
+    if (!list.length) return '';
+    return '<section class="card"><p class="eyebrow">Also appears in</p><ul class="clean">' + list.map(function (x) {
+      return '<li><a href="#' + x.id + '-' + x.day + '">' + esc(x.name) + ', day ' + x.day + ': ' + esc(x.title) + '</a>' + (x.ref !== d.ref ? ' <span class="muted small">(' + esc(x.ref) + ')</span>' : '') + '</li>';
+    }).join('') + '</ul></section>';
+  }
   function viewDay(id, n) {
     var p = PATHS[id];
     var d = p && !hidden(p) && getDay(p, n);
@@ -312,6 +346,7 @@
       '<section class="card"><h2>Read</h2><p class="ref">' + esc(d.ref) + '</p>' + passage(p, n) +
       '<p class="muted small">World English Bible, British Edition (public domain). <a href="' + webLink(d.ref) + '" target="_blank" rel="noopener">Open on BibleGateway</a></p></section>' +
       '<section class="card"><p class="read">' + esc(d.leadIn) + '</p></section>' +
+      alsoCard(p, d) +
       (d.pause ? '<section class="card pause"><h2>Pause</h2><p class="read">' + esc(d.pause) + '</p>' + breathMarkup(d.pause) + '</section>' : '') +
       '<section class="card"><h2>Pray</h2><p class="prayer">' + esc(d.prayer) + '</p>' +
       '<div class="row"><button class="btn ghost" id="listen" type="button">Listen</button></div></section>' +
@@ -387,6 +422,11 @@
       'Abiding: ' + doneCount(PATHS.abide) + ' of ' + PATHS.abide.days.length + ' days finished',
       'Wholeness: ' + doneCount(PATHS.whole) + ' of ' + PATHS.whole.days.length + ' days finished',
       'Sermon on the Mount: ' + doneCount(PATHS.sermon) + ' of ' + PATHS.sermon.days.length + ' days finished',
+      'Fruit of the Spirit: ' + doneCount(PATHS.fruit) + ' of ' + PATHS.fruit.days.length + ' days finished',
+      'The Lord’s Prayer: ' + doneCount(PATHS.lords) + ' of ' + PATHS.lords.days.length + ' days finished',
+      'Means of Grace: ' + doneCount(PATHS.grace) + ' of ' + PATHS.grace.days.length + ' days finished',
+      'Psalms: ' + doneCount(PATHS.psalms) + ' of ' + PATHS.psalms.days.length + ' days finished',
+      'Praying for Our Country: ' + doneCount(PATHS.country) + ' of ' + PATHS.country.days.length + ' days finished',
       'Current streak: ' + streak(),
       'Reminder time: ' + (state.reminder || 'not set'),
       'Price shown: ' + money(state.price) + '/year',
@@ -416,7 +456,7 @@
         box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
       } else {
         box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>Every path, every season</h2>' +
-          '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Stillness, Abiding, Wholeness and the Sermon on the Mount</li><li>Start here and Easter stay free</li></ul>' + planButtons() + '</section>' + codeBox();
+          '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Lent, Advent, Christmastide and Eastertide</li><li>Everything else stays free: Start here, Easter, Stillness, Abiding, Wholeness, the Sermon on the Mount, Fruit of the Spirit, the Lord’s Prayer, Means of Grace, Psalms and Praying for Our Country</li></ul>' + planButtons() + '</section>' + codeBox();
       }
       return '<h1>Plan</h1>' + box + resultsCard();
     }
