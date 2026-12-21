@@ -1,0 +1,11 @@
+// Morning Light settings. While PAYMENTS_LIVE is false (or API_BASE is empty), every path is open
+// and no payment is taken, exactly like the test version. Turn payments on by filling these in.
+window.ML_CONFIG = {
+  PAYMENTS_LIVE: false,
+  API_BASE: '',            // your Worker address, e.g. https://morning-light-api.yourname.workers.dev
+  PRICE_YEARLY: null,      // shown on the plan page, e.g. 49.99 (must match the Stripe price)
+  PRICE_MONTHLY: null,     // e.g. 6.99 (must match the Stripe price)
+  PORTAL_URL: '',          // Stripe customer portal link, so people can cancel or change their plan
+  FREE_PATHS: ['start', 'easter'],
+  VAPID_PUBLIC_KEY: ''     // for daily reminders; leave empty to keep reminders off
+};

@@ -1,0 +1,20 @@
+name = "morning-light-api"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# Run the reminder check every 15 minutes.
+[triggers]
+crons = ["*/15 * * * *"]
+
+# Create with: npx wrangler kv namespace create SUBS  (then paste the id here)
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REPLACE_WITH_KV_ID"
+
+[vars]
+APP_URL = "https://tenderfingers.github.io/Daily-Grace"
+ALLOWED_ORIGIN = "https://tenderfingers.github.io"
+VAPID_SUBJECT = "mailto:REPLACE_WITH_YOUR_EMAIL"
+FREE_CODE_DAYS = "365"
+# Secrets (set with: npx wrangler secret put NAME): STRIPE_SECRET_KEY, STRIPE_PRICE_YEARLY, STRIPE_PRICE_MONTHLY,
+# TOKEN_SECRET, FREE_CODES, VAPID_PRIVATE_JWK, VAPID_PUBLIC_KEY

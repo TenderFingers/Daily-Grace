@@ -42,7 +42,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, price: null, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, price: null, unlock: null, pushOn: false, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -70,6 +70,46 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* in-memory fallback */ }
   }
   save();
+
+  // ---------- payments (off unless config.js turns them on) ----------
+  var CFG = window.ML_CONFIG || {};
+  function payOn() { return !!(CFG.PAYMENTS_LIVE && CFG.API_BASE); }
+  function isPaidPath(p) { return (CFG.FREE_PATHS || ['start', 'easter']).indexOf(p.id) < 0; }
+  function unlocked() { return !!(state.unlock && state.unlock.token && state.unlock.exp > Date.now()); }
+  function hasAccess(p) { return !payOn() || !isPaidPath(p) || unlocked(); }
+  function api(path, body) {
+    return fetch(CFG.API_BASE.replace(/\/$/, '') + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.error || 'error'); e.status = r.status; throw e; } return d; }); });
+  }
+  // Renew a paid unlock shortly before (or after) it runs out, so monthly and yearly plans keep working.
+  function refreshUnlock() {
+    var u = state.unlock;
+    if (!payOn() || !u || !u.token || u.free || u.exp - Date.now() > 3 * 86400000) return;
+    api('/refresh', { token: u.token }).then(function (d) {
+      state.unlock = { token: d.token, exp: d.exp }; save(); route();
+    }).catch(function (e) {
+      if (e.status === 401 || e.status === 402) { if (u.exp < Date.now()) { state.unlock = null; save(); route(); } }
+    });
+  }
+  function planLabel(k) {
+    var v = k === 'yearly' ? CFG.PRICE_YEARLY : CFG.PRICE_MONTHLY;
+    return (k === 'yearly' ? 'Yearly' : 'Monthly') + (v ? ' · ' + money(v) + (k === 'yearly' ? ' / year' : ' / month') : '');
+  }
+  function planButtons() {
+    return '<div class="row"><button class="btn" type="button" data-plan="yearly">' + planLabel('yearly') + '</button>' +
+      '<button class="btn ghost" type="button" data-plan="monthly">' + planLabel('monthly') + '</button></div>' +
+      '<p class="muted small" id="paymsg">Secure checkout by Stripe. Cancel any time.</p>';
+  }
+  function codeBox() {
+    return '<section class="card"><h2>Have an access code?</h2><label for="code">Access code</label>' +
+      '<input type="text" id="code" autocomplete="off" autocapitalize="none" spellcheck="false">' +
+      '<div class="row"><button class="btn ghost" id="redeem" type="button">Use code</button></div><p class="muted small" id="codemsg"></p></section>';
+  }
+  function paywall(p) {
+    return '<section class="card"><p class="read">' + esc(p.name) + ' is part of the Morning Light plan. Start here and Easter are always free.</p>' + planButtons() +
+      '<div class="row"><a class="btn ghost" href="#paths">See paths</a></div></section>' + codeBox();
+  }
+  function isoOf(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   // ---------- helpers ----------
   function esc(s) {
@@ -229,7 +269,7 @@
       if (hidden(p)) return;
       var active = state.path === id;
       var pct = Math.round(100 * doneCount(p) / p.days.length);
-      h += '<section class="card"><div class="row spread"><h2>' + esc(p.name) + '</h2>' + (active ? '<span class="badge">Following</span>' : '') + '</div>' +
+      h += '<section class="card"><div class="row spread"><h2>' + esc(p.name) + '</h2>' + (active ? '<span class="badge">Following</span>' : (payOn() && isPaidPath(p) && !unlocked() ? '<span class="badge soft">Plan</span>' : '')) + '</div>' +
         '<p class="muted small">' + esc(p.blurb) + '</p>' +
         '<div class="bar" role="img" aria-label="' + pct + ' percent done"><span style="width:' + pct + '%"></span></div>' +
         '<p class="muted small">' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' +
@@ -249,7 +289,7 @@
       var done = isDone(p, d.day), open = isOpen(p, d.day);
       h += '<a class="item' + (open ? '' : ' locked') + '" href="#' + p.id + '-' + d.day + '"><span class="t"><span class="eyebrow">Day ' + d.day + (p.dated ? ' · ' + niceDate(d.date) : '') + '</span><strong>' +
         esc(d.title) + '</strong><span class="muted small">' + esc(d.ref) + '</span></span>' +
-        (done ? '<span class="badge">Done</span>' : (!open ? '<span class="badge soft">Locked</span>' : '')) + '</a>';
+        (done ? '<span class="badge">Done</span>' : (!open ? '<span class="badge soft">Locked</span>' : (!hasAccess(p) ? '<span class="badge soft">Plan</span>' : ''))) + '</a>';
     });
     return h + '</div>';
   }
@@ -262,6 +302,9 @@
       return '<p class="eyebrow">' + esc(p.name) + ' · Day ' + d.day + '</p><h1>' + esc(d.title) + '</h1>' +
         '<section class="card"><p class="read">This day opens on ' + niceDate(d.date) + '. Each session unlocks on its own date so we pray through the season together.</p>' +
         '<div class="row"><a class="btn" href="#today">Back to today</a><a class="btn ghost" href="#list-' + id + '">See all days</a></div></section>';
+    }
+    if (!hasAccess(p)) {
+      return '<p class="eyebrow">' + esc(p.name) + ' · Day ' + d.day + '</p><h1>' + esc(d.title) + '</h1>' + paywall(p);
     }
     var done = isDone(p, n);
     var note = state[p.noteKey][n] || '';
@@ -279,11 +322,56 @@
       '<a class="btn ghost" href="#today">Back</a></div>';
   }
 
+  function pushSupported() {
+    return !!(CFG.API_BASE && CFG.VAPID_PUBLIC_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+  }
   function viewReminder() {
-    return '<h1>Daily reminder</h1><section class="card"><p class="read">Pick a time that fits your day. Real reminders come in a later version; for now this saves your choice so we know what time suits you.</p>' +
+    var note;
+    if (pushSupported()) {
+      note = '<p class="muted small" id="pushmsg">' + (state.pushOn ? 'Daily reminder is on for ' + esc(state.reminder) + '.' : 'Choose a time, save it, then turn the reminder on.') + '</p>' +
+        '<div class="row">' + (state.pushOn ? '<button class="btn ghost" id="pushoff" type="button">Turn reminder off</button>' : '<button class="btn" id="pushon" type="button">Turn on daily reminder</button>') + '</div>';
+    } else if (CFG.VAPID_PUBLIC_KEY) {
+      note = '<p class="muted small">Daily reminders work once Morning Light is added to your home screen. On iPhone, tap Share, then Add to Home Screen, and open it from there.</p>';
+    } else {
+      note = '<p class="muted small">Real reminders come in a later version; for now this saves your choice so we know what time suits you.</p>';
+    }
+    return '<h1>Daily reminder</h1><section class="card"><p class="read">Pick a time that fits your day.</p>' +
       '<label for="rtime">Reminder time</label><input type="time" id="rtime" value="' + esc(state.reminder) + '">' +
       '<div class="row"><button class="btn" id="rsave" type="button">Save time</button></div>' +
-      '<p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Nothing saved yet.') + '</p></section>';
+      '<p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Nothing saved yet.') + '</p>' + note + '</section>';
+  }
+  function b64ToBytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function syncPush() {
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(CFG.VAPID_PUBLIC_KEY) });
+      });
+    }).then(function (sub) {
+      return api('/subscribe', { subscription: sub.toJSON(), time: state.reminder, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    });
+  }
+  function enablePush() {
+    var msg = document.getElementById('pushmsg');
+    if (!state.reminder) { msg.textContent = 'Pick a time and tap Save time first.'; return; }
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('denied');
+      return syncPush();
+    }).then(function () { state.pushOn = true; save(); toast('Reminder on'); route(); })
+      .catch(function (e) { msg.textContent = e.message === 'denied' ? 'Notifications are blocked. Allow them for Morning Light in your phone settings, then try again.' : 'Could not turn on the reminder. Please try again.'; });
+  }
+  function disablePush() {
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) {
+        if (!s) return;
+        var ep = s.endpoint;
+        return s.unsubscribe().then(function () { return api('/unsubscribe', { endpoint: ep }); });
+      });
+    }).catch(function () { /* ignore */ }).then(function () { state.pushOn = false; save(); toast('Reminder off'); route(); });
   }
 
   function resultsText() {
@@ -316,7 +404,22 @@
     return lines.join('\n');
   }
 
+  function resultsCard() {
+    return '<section class="card"><h2>Share how it went</h2><p class="muted small">Copy this summary and send it to me.</p>' +
+      '<textarea id="results" readonly>' + esc(resultsText()) + '</textarea>' +
+      '<div class="row"><button class="btn ghost" id="copy" type="button">Copy my test results</button></div></section>';
+  }
   function viewPlan() {
+    if (payOn()) {
+      var box;
+      if (unlocked()) {
+        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
+      } else {
+        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>Every path, every season</h2>' +
+          '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Stillness, Abiding, Wholeness and the Sermon on the Mount</li><li>Start here and Easter stay free</li></ul>' + planButtons() + '</section>' + codeBox();
+      }
+      return '<h1>Plan</h1>' + box + resultsCard();
+    }
     return '<h1>Plan</h1>' +
       '<section class="card"><p class="eyebrow">Morning Light</p><div class="price">' + money(state.price) + '<span class="muted small"> / year</span></div>' +
       '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Audio for every session</li><li>Streaks and reminders</li></ul>' +
@@ -415,6 +518,7 @@
     else if ((m = new RegExp('^list-(' + PATHRE + ')$').exec(hash))) { html = viewList(m[1]); active = 'paths'; }
     else if (hash === 'days') { html = viewList(state.path); active = 'paths'; }
     else if (hash === 'paths') { html = viewPaths(); active = 'paths'; }
+    else if (/^unlock-cs_[A-Za-z0-9_]+$/.test(hash)) { html = '<h1>Confirming your payment</h1><section class="card"><p class="read" id="unlockmsg">One moment while we confirm your payment.</p></section>'; active = 'plan'; }
     else if (hash === 'reminder') { html = viewReminder(); active = 'reminder'; }
     else if (hash === 'plan') { html = viewPlan(); active = 'plan'; }
     else if (hash === 'church') { html = viewChurch(); active = 'church'; }
@@ -435,6 +539,31 @@
   }
 
   function wire(hash) {
+    var um = /^unlock-(cs_[A-Za-z0-9_]+)$/.exec(hash);
+    if (um) {
+      api('/verify?session_id=' + um[1]).then(function (d) {
+        state.unlock = { token: d.token, exp: d.exp }; save(); toast('Unlocked. Thank you!'); location.hash = '#today';
+      }).catch(function () {
+        var el = document.getElementById('unlockmsg');
+        if (el) el.innerHTML = 'We could not confirm that payment yet. If you were charged, wait a minute and <a href="#' + hash + '">try again</a>, or contact us and we will sort it out.';
+      });
+    }
+    document.querySelectorAll('[data-plan]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var msg = document.getElementById('paymsg');
+        if (msg) msg.textContent = 'Opening secure checkout…';
+        api('/checkout', { plan: b.getAttribute('data-plan') }).then(function (d) { location.href = d.url; })
+          .catch(function () { if (msg) msg.textContent = 'Could not open checkout. Please try again in a moment.'; });
+      });
+    });
+    on('redeem', 'click', function () {
+      var msg = document.getElementById('codemsg');
+      api('/redeem', { code: document.getElementById('code').value }).then(function (d) {
+        state.unlock = { token: d.token, exp: d.exp, free: true }; save(); toast('Code accepted'); route();
+      }).catch(function (e) { msg.textContent = e.status === 404 ? 'That code was not recognized.' : 'Could not check the code. Please try again.'; });
+    });
+    on('pushon', 'click', enablePush);
+    on('pushoff', 'click', disablePush);
     var m = new RegExp('^(' + PATHRE + ')-(\\d+)$').exec(hash);
     if (m) {
       var p = PATHS[m[1]], n = +m[2], d = getDay(p, n);
@@ -484,6 +613,7 @@
       state.reminder = document.getElementById('rtime').value;
       save();
       document.getElementById('rstatus').textContent = state.reminder ? 'Saved: ' + state.reminder : 'Nothing saved yet.';
+      if (state.pushOn && pushSupported() && state.reminder) syncPush().catch(function () { /* ignore */ });
       toast('Saved');
     });
     on('trial', 'click', function () {
@@ -514,6 +644,7 @@
     }
   } catch (e) { /* ignore */ }
 
+  refreshUnlock();
   window.addEventListener('hashchange', route);
   window.addEventListener('pagehide', function () {
     if (window.speechSynthesis) window.speechSynthesis.cancel();

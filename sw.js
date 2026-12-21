@@ -1,6 +1,6 @@
 // Network first, so testers always get the newest version when online; cache is the offline fallback.
-var CACHE = 'morning-light-v5';
-var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'content.js', 'scripture.js', 'lent.js',
+var CACHE = 'morning-light-v7';
+var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'content.js', 'scripture.js', 'lent.js',
   'advent.js', 'christmas.js', 'easter.js', 'eastertide.js', 'still.js', 'abide.js', 'whole.js', 'sermon.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -17,4 +17,18 @@ self.addEventListener('fetch', function (e) {
     caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
     return r;
   }).catch(function () { return caches.match(e.request); }));
+});
+
+// Daily reminder: the server sends an empty push at the chosen time; we show a gentle notice.
+self.addEventListener('push', function (e) {
+  e.waitUntil(self.registration.showNotification('Morning Light', {
+    body: 'Today’s prayer is ready whenever you are.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'daily-prayer'
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { if ('focus' in list[i]) { list[i].navigate('./#today'); return list[i].focus(); } }
+    return self.clients.openWindow('./#today');
+  }));
 });
