@@ -197,3 +197,7 @@ textarea[readonly] { background: var(--bg); }
 @keyframes ffl { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ff { animation: none; opacity: .8; } }
 .card.eve { border-left: 4px solid #1d2b45; }
+/* journal + pray together */
+select, input[type="date"] { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); margin: 4px 0 10px; min-height: 48px; max-width: 100%; }
+select { width: 100%; }
+.jn[hidden], [hidden] { display: none !important; }

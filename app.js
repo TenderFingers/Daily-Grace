@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, people: [], peopleShift: 0, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, people: [], peopleShift: 0, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -113,7 +113,7 @@
       '<div class="row"><button class="btn ghost" id="redeem" type="button">Use code</button></div><p class="muted small" id="codemsg"></p></section>';
   }
   function paywall(p) {
-    return '<section class="card"><p class="read">' + esc(p.name) + ' is part of the Morning Light plan. Every path except Lent, Advent, Christmastide and Eastertide is free.</p>' + planButtons() +
+    return '<section class="card"><p class="read">' + esc(p.name) + ' is part of the Seedtime plan. Every path except Lent, Advent, Christmastide and Eastertide is free.</p>' + planButtons() +
       '<div class="row"><a class="btn ghost" href="#paths">See paths</a></div></section>' + codeBox();
   }
   function isoOf(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -312,7 +312,7 @@
   function gardenCard() {
     var t = totalPrayers();
     return '<section class="card garden-card">' + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
-      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p><p class="small"><a href="#backup">Back up my progress</a></p></section>';
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p><p class="small">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
   }
   // ---------- check-in: how is your heart today? ----------
   var MOODS = [
@@ -377,7 +377,7 @@
   }
   function viewWelcome() {
     state.welcomed = true; save();
-    var h = '<h1>Welcome to Morning Light</h1><section class="card"><p class="read">A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.</p></section>' +
+    var h = '<h1>Welcome to Seedtime</h1><section class="card"><p class="read">A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.</p></section>' +
       '<section class="card"><h2>What would help you most?</h2><div class="chips">' + GOALS.map(function (g) {
         return '<button class="chip' + (state.goal === g.k ? ' on' : '') + '" type="button" data-goal="' + g.k + '">' + esc(g.label) + '</button>';
       }).join('') + '</div><p class="muted small" id="goalmsg">' + (state.goal ? 'Got it. We will start you on ' + esc(PATHS[state.path].name) + '.' : 'Pick one and we will choose where to begin. You can change this any time.') + '</p></section>' +
@@ -465,7 +465,7 @@
     lines.forEach(function (l, i) { x.fillText(l, W / 2, y + i * lh); });
     x.font = '600 40px system-ui, -apple-system, "Segoe UI", sans-serif'; x.fillStyle = '#2b6c8f';
     x.fillText(v.ref + ' · WEB', W / 2, y + lines.length * lh + 70);
-    x.font = '500 34px Georgia, serif'; x.fillStyle = '#5b6b7b'; x.fillText('Morning Light', W / 2, H - 90);
+    x.font = '500 34px Georgia, serif'; x.fillStyle = '#5b6b7b'; x.fillText('Seedtime', W / 2, H - 90);
     c.toBlob(function (blob) {
       if (!blob) { toast('Could not make the image'); return; }
       var file = null;
@@ -492,7 +492,7 @@
     }
     h += '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
       '<div><h2>' + (s === 1 ? '1 day streak' : s + ' day streak') + '</h2>' +
-      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div>' + dots(p) + '</section>' + gardenCard() + checkinCard() + peopleCard();
+      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div>' + dots(p) + '</section>' + groupCard() + gardenCard() + checkinCard() + peopleCard();
     if (allDone(p)) {
       h += '<section class="card"><p class="eyebrow">All done</p><h1>You finished ' + esc(p.name) + '</h1>' +
         '<p class="read">Thank you for praying along. Tell us what worked and what did not.</p>' +
@@ -629,7 +629,7 @@
       note = '<p class="muted small" id="pushmsg">' + (state.pushOn ? 'Reminders are on for ' + esc([state.reminder, state.reminder2].filter(Boolean).join(' and ')) + '.' : 'Choose a time, save it, then turn the reminder on.') + '</p>' +
         '<div class="row">' + (state.pushOn ? '<button class="btn ghost" id="pushoff" type="button">Turn reminder off</button>' : '<button class="btn" id="pushon" type="button">Turn on daily reminder</button>') + '</div>';
     } else if (CFG.VAPID_PUBLIC_KEY) {
-      note = '<p class="muted small">Daily reminders work once Morning Light is added to your home screen. On iPhone, tap Share, then Add to Home Screen, and open it from there.</p>';
+      note = '<p class="muted small">Daily reminders work once Seedtime is added to your home screen. On iPhone, tap Share, then Add to Home Screen, and open it from there.</p>';
     } else {
       note = '<p class="muted small">Real reminders come in a later version; for now this saves your choice so we know what time suits you.</p>';
     }
@@ -665,7 +665,7 @@
       if (perm !== 'granted') throw new Error('denied');
       return syncPush();
     }).then(function () { state.pushOn = true; save(); toast('Reminder on'); route(); })
-      .catch(function (e) { msg.textContent = e.message === 'denied' ? 'Notifications are blocked. Allow them for Morning Light in your phone settings, then try again.' : 'Could not turn on the reminder. Please try again.'; });
+      .catch(function (e) { msg.textContent = e.message === 'denied' ? 'Notifications are blocked. Allow them for Seedtime in your phone settings, then try again.' : 'Could not turn on the reminder. Please try again.'; });
   }
   function disablePush() {
     navigator.serviceWorker.ready.then(function (reg) {
@@ -679,7 +679,7 @@
 
   function resultsText() {
     var lines = [
-      'Morning Light test results',
+      'Seedtime test results',
       'Start here: ' + doneCount(PATHS.start) + ' of ' + PATHS.start.days.length + ' days finished',
       'Lent: ' + doneCount(PATHS.lent) + ' of ' + PATHS.lent.days.length + ' days finished',
       'Easter: ' + doneCount(PATHS.easter) + ' of ' + PATHS.easter.days.length + ' days finished',
@@ -723,15 +723,15 @@
     if (payOn()) {
       var box;
       if (unlocked()) {
-        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (state.unlock.sid && !state.unlock.free ? '<p class="muted small">Using another phone? Copy your unlock link and open it there. Keep it private, since anyone with it can unlock.</p><div class="row"><button class="btn ghost" type="button" id="copyunlock">Copy my unlock link</button></div>' : '') + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
+        box = '<section class="card"><p class="eyebrow">Seedtime</p><h2>You are unlocked</h2><p class="read">Thank you. Every path is open through ' + niceDate(isoOf(state.unlock.exp)) + (state.unlock.free ? ' with your access code.' : ', and it renews with your plan.') + '</p>' + (state.unlock.sid && !state.unlock.free ? '<p class="muted small">Using another phone? Copy your unlock link and open it there. Keep it private, since anyone with it can unlock.</p><div class="row"><button class="btn ghost" type="button" id="copyunlock">Copy my unlock link</button></div>' : '') + (!state.unlock.free && CFG.PORTAL_URL ? '<div class="row"><a class="btn ghost" href="' + esc(CFG.PORTAL_URL) + '" target="_blank" rel="noopener">Manage or cancel my plan</a></div>' : '') + '</section>';
       } else {
-        box = '<section class="card"><p class="eyebrow">Morning Light</p><h2>Every path, every season</h2>' +
+        box = '<section class="card"><p class="eyebrow">Seedtime</p><h2>Every path, every season</h2>' +
           '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Lent, Advent, Christmastide and Eastertide</li><li>Everything else stays free: Start here, Easter, Stillness, Abiding, Wholeness, the Sermon on the Mount, Fruit of the Spirit, the Lord’s Prayer, Means of Grace, Psalms and Praying for Our Country</li></ul>' + planButtons() + '</section>' + codeBox();
       }
       return '<h1>Plan</h1>' + box + resultsCard();
     }
     return '<h1>Plan</h1>' +
-      '<section class="card"><p class="eyebrow">Morning Light</p><div class="price">' + money(state.price) + '<span class="muted small"> / year</span></div>' +
+      '<section class="card"><p class="eyebrow">Seedtime</p><div class="price">' + money(state.price) + '<span class="muted small"> / year</span></div>' +
       '<ul class="clean"><li>A new 5-minute prayer session every day</li><li>Seasonal paths like Lent and Advent</li><li>Audio for every session</li><li>Streaks and reminders</li></ul>' +
       '<div class="row"><button class="btn" id="trial" type="button">Start 7-day free trial</button></div>' +
       '<p class="muted small" id="trialmsg">' + (state.trialTap ? 'Thanks. Payments are not live yet, and you have not been charged.' : 'Test version: no payment is taken.') + '</p></section>' +
@@ -740,14 +740,91 @@
       '<div class="row"><button class="btn ghost" id="copy" type="button">Copy my test results</button></div></section>';
   }
 
+  // ---------- journal: every note you have written, on this phone ----------
+  function allNotes() {
+    var out = [];
+    ORDER.forEach(function (id) {
+      var p = PATHS[id], nm = state[p.noteKey] || {}, dm = doneMap(p);
+      Object.keys(nm).forEach(function (k) {
+        var t = String(nm[k] || '').trim();
+        if (!t) return;
+        var d = getDay(p, +k);
+        out.push({ id: id, name: p.name, n: +k, date: dm[k] || '', title: d ? d.title : '', ref: d ? d.ref : '', text: t });
+      });
+    });
+    out.sort(function (a, b) { return a.date === b.date ? (a.id < b.id ? -1 : 1) : (a.date < b.date ? 1 : -1); });
+    return out;
+  }
+  function journalText() {
+    return allNotes().map(function (x) { return (x.date ? niceDate(x.date) + ' · ' : '') + x.name + ', day ' + x.n + (x.ref ? ' (' + x.ref + ')' : '') + '\n' + x.text; }).join('\n\n');
+  }
+  function viewJournal() {
+    var l = allNotes();
+    if (!l.length) return '<h1>My notes</h1><section class="card"><p class="read">When you write a note on a day, it appears here. Notes stay on your phone.</p><div class="row"><a class="btn ghost" href="#today">Back to Today</a></div></section>';
+    return '<h1>My notes</h1><p class="muted small">' + l.length + (l.length === 1 ? ' note' : ' notes') + ', kept on this phone only.</p>' +
+      '<label for="jq">Search your notes</label><input type="text" id="jq" placeholder="A word or a name">' +
+      '<div class="row"><button class="btn ghost" id="jcopy" type="button">Copy all notes</button></div>' +
+      '<div id="jlist">' + l.map(function (x) {
+        return '<section class="card jn" data-q="' + esc((x.text + ' ' + x.title + ' ' + x.ref + ' ' + x.name).toLowerCase()) + '"><p class="eyebrow">' + (x.date ? esc(niceDate(x.date)) + ' · ' : '') + esc(x.name) + ', day ' + x.n + '</p>' +
+          '<p class="muted small">' + esc(x.title) + (x.ref ? ' · ' + esc(x.ref) : '') + '</p><p class="read" style="white-space:pre-wrap">' + esc(x.text) + '</p>' +
+          '<p class="small"><a href="#' + x.id + '-' + x.n + '">Open this day</a></p></section>';
+      }).join('') + '</div><p class="muted small" id="jnone" hidden>No notes match.</p>';
+  }
+
+  // ---------- pray together: a shared path by link, no accounts, nothing sent to a server ----------
+  function encodeJoin(o) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeJoin(code) {
+    try {
+      var b = code.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      var o = JSON.parse(decodeURIComponent(escape(atob(b))));
+      if (!o || typeof o.p !== 'string' || ORDER.indexOf(o.p) < 0 || hidden(PATHS[o.p])) return null;
+      var c = String(o.c || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60);
+      if (!c) return null;
+      var s = /^\d{4}-\d{2}-\d{2}$/.test(o.s || '') ? o.s : '';
+      return { p: o.p, c: c, s: s, n: String(o.n || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 400) };
+    } catch (e) { return null; }
+  }
+  function groupCard() {
+    var g = state.group;
+    if (!g || typeof g.p !== 'string' || ORDER.indexOf(g.p) < 0 || hidden(PATHS[g.p])) return '';
+    var p = PATHS[g.p], line = '';
+    if (!p.dated && g.s) {
+      var n = dayNum(today()) - dayNum(g.s) + 1;
+      line = n < 1 ? esc(g.c) + ' begins on ' + esc(niceDate(g.s)) + '.' : 'Your church is on day ' + Math.min(n, p.days.length) + ' of ' + p.days.length + '. Go at your own pace.';
+    } else line = 'Following ' + esc(p.name) + ' together.';
+    return '<section class="card"><p class="eyebrow">Praying with ' + esc(g.c) + '</p><p class="muted small">' + line + '</p>' +
+      (g.n ? '<p class="read" style="white-space:pre-wrap">' + esc(g.n) + '</p>' : '') +
+      '<p class="small"><button class="btn ghost" id="leavegrp" type="button">Leave this group</button></p></section>';
+  }
+  function viewJoin(code) {
+    var g = decodeJoin(code);
+    if (!g) return '<h1>Join a group</h1><section class="card"><p class="read">That link did not work. Ask your pastor to send it again.</p><div class="row"><a class="btn ghost" href="#today">Go to Today</a></div></section>';
+    var p = PATHS[g.p];
+    return '<h1>Pray together</h1><section class="card"><p class="eyebrow">' + esc(g.c) + '</p><h2>' + esc(p.name) + '</h2><p class="muted small">' + esc(p.blurb) + '</p>' +
+      (g.n ? '<p class="read" style="white-space:pre-wrap">' + esc(g.n) + '</p>' : '') +
+      '<p class="muted small">Joining only sets your path on this phone. Nothing about you is sent to your church or to us.' + (isPaidPath(p) ? ' ' + esc(p.name) + ' is part of the yearly plan.' : ' It is free.') + '</p>' +
+      '<div class="row"><button class="btn" id="joinbtn" type="button" data-code="' + esc(code) + '">Join ' + esc(g.c) + '</button><a class="btn ghost" href="#today">Not now</a></div></section>';
+  }
+  function kitCopy(g, link) {
+    var p = PATHS[g.p], when = p.dated ? 'starting ' + niceDate(p.days[0].date) : (g.s ? 'starting ' + niceDate(g.s) : 'starting now');
+    var tail = isPaidPath(p) ? ' ' + p.name + ' is part of Seedtime’s yearly plan. Many other paths are free.' : ' It is free.';
+    var bulletin = 'Pray with us. ' + g.c + ' is praying "' + p.name + '" together, ' + when + '. Seedtime gives you one short reading, one prayer and one question each day, about five minutes, on your phone. No account and no ads.' + tail + ' Open this link on your phone to join: ' + link;
+    var announce = 'Friends,\n\n' + (g.n ? g.n + '\n\n' : '') + 'We are praying "' + p.name + '" together, ' + when + '. Each day takes about five minutes: a reading, a short prayer and a question to carry through the day. It follows the church year, and your progress and notes stay on your own phone.\n\nTo join, open this link on your phone:\n' + link + '\n\n' + 'If you miss a day, nothing is lost. Pick up where you left off, and we will keep praying for one another.' + tail;
+    return { bulletin: bulletin, announce: announce };
+  }
   function viewChurch() {
     var note = state.churchNote || 'Friends, this Lent we are praying the same passage each day. Read it, pray it, and let us hold one another up.';
+    var opts = ORDER.filter(function (id) { return !hidden(PATHS[id]); }).map(function (id) { return '<option value="' + id + '"' + (id === 'lent' ? ' selected' : '') + '>' + esc(PATHS[id].name) + '</option>'; }).join('');
     return '<h1>For churches</h1>' +
-      '<section class="card"><p class="note">Mockup only. Nothing here is live yet, and the numbers below are made up to show the idea.</p>' +
-      '<p class="read">Give your whole congregation the same daily prayer, matched to your sermon series or season. A pastor sets it up once, and members just open the app.</p></section>' +
-      '<section class="card"><h2>A note from your pastor</h2><p class="muted small">Write a short note that members see on a day you choose. Try it:</p>' +
-      '<label for="pnote">Pastor’s note</label><textarea id="pnote" placeholder="Write a note to your congregation">' + esc(state.churchNote || '') + '</textarea>' +
-      '<p class="eyebrow">How members see it</p><div class="preview"><p class="read" id="pnotepreview">' + esc(note) + '</p><p class="muted small">Your pastor · Lent, Day 5</p></div></section>' +
+      '<section class="card"><h2>Pray together</h2><p class="read">Pick a path, add your church’s name, and get a link and ready-made words for your bulletin and announcements. When members open the link, their app is set to the same path. There are no accounts, and nothing about them is sent to you or to us.</p>' +
+      '<label for="ckname">Church name</label><input type="text" id="ckname" maxlength="60" placeholder="First Methodist Church">' +
+      '<label for="ckpath">Path</label><select id="ckpath">' + opts + '</select>' +
+      '<div id="ckstartwrap" hidden><label for="ckstart">Start date</label><input type="date" id="ckstart"><p class="muted small">Any-time paths begin when you say. Members see which day your church is on, and can go at their own pace.</p></div>' +
+      '<label for="cknote">A note from your pastor (optional)</label><textarea id="cknote" maxlength="400" placeholder="Friends, this Lent we are praying the same passage each day."></textarea>' +
+      '<div class="row"><button class="btn" id="ckmake" type="button">Make my link</button></div><div id="ckout"></div></section>' +
+      '<section class="card"><p class="note">Still being designed</p><p class="read">Shared goals and group totals need an account system, which Seedtime does not have yet. The two cards below are samples with made-up numbers, to show the idea. We would like your church’s input.</p></section>' +
       '<section class="card"><h2>Our Lent challenge together</h2><p class="muted small">A shared goal, shown as one total with no names.</p>' +
       '<div class="bar" role="img" aria-label="68 percent of the goal"><span style="width:68%"></span></div>' +
       '<p class="read"><strong>1,360 of 2,000</strong> sessions prayed together so far.</p>' +
@@ -756,7 +833,7 @@
       '<div class="list"><div class="item"><span class="t"><strong>Grace Methodist (42 members)</strong><span class="muted small">31 sessions per member</span></span></div>' +
       '<div class="item"><span class="t"><strong>First Church (380 members)</strong><span class="muted small">29 sessions per member</span></span></div></div>' +
       '<p class="muted small">Sample numbers. Every church opts in, and only group totals are shown. Individuals are never ranked.</p></section>' +
-      '<section class="card"><h2>What a church gets</h2><ul class="clean"><li>One shared path for the whole congregation, such as Lent together</li><li>Pastor’s notes on any day</li><li>Group totals and a shared goal, with no personal details</li><li>Optional badges and milestones, which you switch on or leave off</li><li>Flat yearly price by congregation size</li></ul>' +
+      '<section class="card"><h2>What a church gets</h2><ul class="clean"><li>One shared path for the whole congregation, such as Lent together</li><li>Pastor’s notes on any day</li><li>Group totals and a shared goal, with no personal details</li><li>Optional badges and milestones, which you switch on or leave off</li></ul>' +
       '<div class="row"><button class="btn" id="church" type="button">' + (state.churchInterest ? 'Interest noted ✓' : 'I’d like this for my church') + '</button></div></section>';
   }
 
@@ -831,6 +908,8 @@
     else if (hash === 'days') { html = viewList(state.path); active = 'paths'; }
     else if (hash === 'paths') { html = viewPaths(); active = 'paths'; }
     else if (/^unlock-cs_[A-Za-z0-9_]+$/.test(hash)) { html = '<h1>Confirming your payment</h1><section class="card"><p class="read" id="unlockmsg">One moment while we confirm your payment.</p></section>'; active = 'plan'; }
+    else if (hash === 'journal') { html = viewJournal(); active = 'today'; }
+    else if ((m = /^join=(.*)$/.exec(hash))) { html = viewJoin(m[1]); active = 'church'; }
     else if (hash === 'welcome') { html = viewWelcome(); active = 'today'; }
     else if (hash === 'backup') { html = viewBackup(); active = 'today'; }
     else if (hash === 'people') { html = viewPeople(); active = 'people'; }
@@ -935,7 +1014,7 @@
       var bk = document.getElementById('bkcode'); if (bk) bk.value = makeBackup();
       on('bkcopy', 'click', function () { copyText(makeBackup(), document.getElementById('bkcode')); });
       on('bkdl', 'click', function () {
-        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([makeBackup()], { type: 'text/plain' })); a.download = 'morning-light-backup.txt'; document.body.appendChild(a); a.click(); a.remove();
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([makeBackup()], { type: 'text/plain' })); a.download = 'seedtime-backup.txt'; document.body.appendChild(a); a.click(); a.remove();
       });
       on('bkrestore', 'click', function () {
         var msg = document.getElementById('bkmsg');
@@ -1003,6 +1082,34 @@
       state.churchNote = e.target.value; save();
       var pv = document.getElementById('pnotepreview');
       if (pv) pv.textContent = state.churchNote || 'Friends, this Lent we are praying the same passage each day. Read it, pray it, and let us hold one another up.';
+    });
+    on('jq', 'input', function (e) {
+      var q = e.target.value.trim().toLowerCase(), shown = 0;
+      document.querySelectorAll('.jn').forEach(function (c) { var ok = !q || c.getAttribute('data-q').indexOf(q) >= 0; c.hidden = !ok; if (ok) shown++; });
+      var nn = document.getElementById('jnone'); if (nn) nn.hidden = shown > 0;
+    });
+    on('jcopy', 'click', function () { copyText(journalText(), null); });
+    on('joinbtn', 'click', function (e) {
+      var g = decodeJoin(e.target.getAttribute('data-code') || ''); if (!g) return;
+      state.group = { p: g.p, c: g.c, s: g.s, n: g.n }; state.path = g.p; state.welcomed = true; save(); toast('Joined ' + g.c); location.hash = '#today'; route();
+    });
+    on('leavegrp', 'click', function () { state.group = null; save(); toast('Left the group'); route(); });
+    function ckSync() {
+      var pid = document.getElementById('ckpath').value, w = document.getElementById('ckstartwrap');
+      if (w && PATHS[pid]) w.hidden = !!PATHS[pid].dated;
+    }
+    on('ckpath', 'change', ckSync);
+    if (document.getElementById('ckpath')) ckSync();
+    on('ckmake', 'click', function () {
+      var name = document.getElementById('ckname').value.trim().slice(0, 60), out = document.getElementById('ckout');
+      if (!name) { out.innerHTML = '<p class="muted small">Add your church’s name first.</p>'; return; }
+      var pid = document.getElementById('ckpath').value, st = document.getElementById('ckstart').value || '';
+      var o = { p: pid, c: name, s: PATHS[pid].dated ? '' : st, n: document.getElementById('cknote').value.trim().slice(0, 400) };
+      var link = location.origin + location.pathname + '#join=' + encodeJoin(o), g = decodeJoin(encodeJoin(o)), k = kitCopy(g, link);
+      function box(id, label, txt, rows) { return '<label for="' + id + '">' + label + '</label><textarea id="' + id + '" readonly rows="' + rows + '">' + esc(txt) + '</textarea><div class="row"><button class="btn ghost" type="button" data-kc="' + id + '">Copy</button></div>'; }
+      out.innerHTML = '<h3>Your kit</h3>' + box('kclink', 'Link to share', link, 5) + box('kcbul', 'For the bulletin or a slide', k.bulletin, 9) + box('kcann', 'For an email or announcement', k.announce, 16) +
+        '<p class="muted small">Test the link on your own phone first. A QR code is not included yet. You can paste the link into any free QR code maker.</p>';
+      out.querySelectorAll('[data-kc]').forEach(function (b) { b.addEventListener('click', function () { var ta = document.getElementById(b.getAttribute('data-kc')); copyText(ta.value, ta); }); });
     });
     on('church', 'click', function () {
       state.churchInterest = true; save();

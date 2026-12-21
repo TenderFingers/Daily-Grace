@@ -1,4 +1,4 @@
-# Morning Light backend
+# Seedtime backend
 
 A single Cloudflare Worker. It creates Stripe checkout pages, confirms who has paid, redeems free
 access codes, and sends the daily reminder. See the setup guide doc for the click-by-click version.

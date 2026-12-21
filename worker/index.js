@@ -1,4 +1,4 @@
-// Morning Light backend (Cloudflare Worker). Static app stays on GitHub Pages; this handles
+// Seedtime backend (Cloudflare Worker). Static app stays on GitHub Pages; this handles
 // payments (Stripe Checkout), unlock tokens, free-access codes, and daily reminder pushes.
 // Secrets and settings come from the Worker environment (see README.md). Nothing is stored for
 // payments: Stripe is asked live. The only stored data is reminder subscriptions (KV: SUBS).

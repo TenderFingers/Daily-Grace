@@ -1,5 +1,5 @@
 // Network first, so testers always get the newest version when online; cache is the offline fallback.
-var CACHE = 'morning-light-v10';
+var CACHE = 'seedtime-v11';
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'content.js', 'scripture.js', 'lent.js',
   'advent.js', 'christmas.js', 'easter.js', 'eastertide.js', 'still.js', 'abide.js', 'whole.js', 'sermon.js', 'fruit.js', 'lords.js', 'grace.js', 'psalms.js', 'night.js', 'country.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
@@ -21,7 +21,7 @@ self.addEventListener('fetch', function (e) {
 
 // Daily reminder: the server sends an empty push at the chosen time; we show a gentle notice.
 self.addEventListener('push', function (e) {
-  e.waitUntil(self.registration.showNotification('Morning Light', {
+  e.waitUntil(self.registration.showNotification('Seedtime', {
     body: 'A quiet moment for prayer is ready whenever you are.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'daily-prayer'
   }));
 });
