@@ -36,12 +36,13 @@
   PATHS.still = { id: 'still', name: 'Stillness', blurb: '14 days, any time. Quiet prayer with a moment of silence each day.', days: (window.STILL && window.STILL.days) || [], scripture: (window.STILL && window.STILL.scripture) || {}, doneKey: 'doneStill', noteKey: 'notesStill', dated: false };
   PATHS.abide = { id: 'abide', name: 'Abiding', blurb: '10 days, any time. Living in Christ and in each other.', days: (window.ABIDE && window.ABIDE.days) || [], scripture: (window.ABIDE && window.ABIDE.scripture) || {}, doneKey: 'doneAbide', noteKey: 'notesAbide', dated: false };
   PATHS.whole = { id: 'whole', name: 'Wholeness', blurb: '10 days, any time. Healing, grace, and being made whole.', days: (window.WHOLE && window.WHOLE.days) || [], scripture: (window.WHOLE && window.WHOLE.scripture) || {}, doneKey: 'doneWhole', noteKey: 'notesWhole', dated: false };
-  var ORDER = ['start', 'advent', 'christmas', 'lent', 'easter', 'eastertide', 'still', 'abide', 'whole'];
+  PATHS.sermon = { id: 'sermon', name: 'Sermon on the Mount', blurb: '18 days, any time. Walk through Jesus\u2019 teaching in Matthew 5\u20137.', days: (window.SERMON && window.SERMON.days) || [], scripture: (window.SERMON && window.SERMON.scripture) || {}, doneKey: 'doneSermon', noteKey: 'notesSermon', dated: false };
+  var ORDER = ['start', 'advent', 'christmas', 'lent', 'easter', 'eastertide', 'still', 'abide', 'whole', 'sermon'];
   var PATHRE = ORDER.join('|');
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, price: null, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, price: null, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -297,6 +298,7 @@
       'Stillness: ' + doneCount(PATHS.still) + ' of ' + PATHS.still.days.length + ' days finished',
       'Abiding: ' + doneCount(PATHS.abide) + ' of ' + PATHS.abide.days.length + ' days finished',
       'Wholeness: ' + doneCount(PATHS.whole) + ' of ' + PATHS.whole.days.length + ' days finished',
+      'Sermon on the Mount: ' + doneCount(PATHS.sermon) + ' of ' + PATHS.sermon.days.length + ' days finished',
       'Current streak: ' + streak(),
       'Reminder time: ' + (state.reminder || 'not set'),
       'Price shown: ' + money(state.price) + '/year',
