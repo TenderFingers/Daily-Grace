@@ -312,7 +312,7 @@
   function gardenCard() {
     var t = totalPrayers();
     return '<section class="card garden-card">' + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
-      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p><p class="small">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p><p class="small tl">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
   }
   // ---------- check-in: how is your heart today? ----------
   var MOODS = [
@@ -490,9 +490,10 @@
         '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
         '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p></section>';
     }
-    h += '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
+    var amenH = h; h = '';
+    var hero = '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
       '<div><h2>' + (s === 1 ? '1 day streak' : s + ' day streak') + '</h2>' +
-      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div>' + dots(p) + '</section>' + groupCard() + gardenCard() + checkinCard() + peopleCard();
+      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div><details class="daygrid"><summary>See all ' + p.days.length + ' days</summary>' + dots(p) + '</details></section>';
     if (allDone(p)) {
       h += '<section class="card"><p class="eyebrow">All done</p><h1>You finished ' + esc(p.name) + '</h1>' +
         '<p class="read">Thank you for praying along. Tell us what worked and what did not.</p>' +
@@ -512,7 +513,7 @@
       h += '<section class="card"><p class="eyebrow">' + esc(p.name) + '</p><h1>' + (today() < first.date ? 'Coming soon' : 'Come back tomorrow') + '</h1>' +
         '<p class="read">' + msg + '</p><div class="row"><a class="btn ghost" href="#list-' + p.id + '">See all days</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
     }
-    return h + eveningCard(p);
+    return amenH + groupCard() + h + hero + gardenCard() + checkinCard() + peopleCard() + eveningCard(p);
   }
 
   function pathCard(p) {
