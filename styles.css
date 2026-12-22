@@ -277,3 +277,6 @@ select { width: 100%; }
 .qlist .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex: none; transition: background .25s, border-color .25s; }
 .qlist li.ok .tick { background: var(--accent); border-color: var(--accent); }
 .levelup { margin: 6px 0; font-weight: 700; color: var(--accent); animation: pressIn .8s ease; }
+
+svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outline-offset: 2px; }
+.center-t { text-align: center; }

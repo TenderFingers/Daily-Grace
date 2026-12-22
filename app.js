@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], placed: {}, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -216,7 +216,8 @@
   var LEVELS = [[0, 'Seedling'], [20, 'Sprout'], [60, 'Gardener'], [120, 'Tender of Souls'], [200, 'Steward'], [320, 'Keeper of the Garden'], [480, 'Faithful Friend'], [700, 'Old Oak'], [1000, 'Evergreen']];
   function xpNow() { return state.xp != null ? state.xp : totalPrayers() * 10; }
   function levelOf(x) { var l = 0; LEVELS.forEach(function (v, i) { if (x >= v[0]) l = i; }); return l; }
-  var lvlUp = null;
+  var lvlUp = null, placing = null;
+  var SLOTS = { bench: [52, 142], lantern: [250, 140], birdbath: [96, 146], wildflowers: [214, 146], fountain: [30, 138], trellis: [272, 142] };
   function addXp(n) {
     if (state.xp == null) state.xp = totalPrayers() * 10;
     var before = levelOf(state.xp); state.xp += n; var after = levelOf(state.xp);
@@ -253,7 +254,9 @@
     var got = state.decor || [];
     return '<details class="collect"><summary>Garden treasures (' + got.length + ' of ' + DECOR.length + ')</summary><div class="coll">' + DECOR.map(function (d) {
       var on = got.indexOf(d[0]) >= 0;
-      return '<div class="citem' + (on ? '' : ' locked') + '"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' + d[2] + '</svg><span class="small">' + esc(d[1]) + '</span><span class="muted tiny">' + (on ? 'Found' : 'Open a daily chest to find this') + '</span></div>';
+      var pl = (state.placed || {})[d[0]];
+      return '<div class="citem' + (on ? '' : ' locked') + '"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' + d[2] + '</svg><span class="small">' + esc(d[1]) + '</span>' +
+        (on ? '<button class="linkish" type="button" data-place="' + d[0] + '">' + (pl ? 'Move' : 'Place in garden') + '</button>' + (pl ? '<button class="linkish" type="button" data-away="' + d[0] + '">Put away</button>' : '') : '<span class="muted tiny">Open a daily chest to find this</span>') + '</div>';
     }).join('') + '</div></details>';
   }
   // ---------- garden companion ----------
@@ -558,14 +561,18 @@
       var nff = Math.min(7, 2 + Math.floor(t / 8)), pos = [[90, 100], [205, 92], [60, 70], [236, 112], [120, 56], [180, 70], [150, 40]];
       for (i = 0; i < nff; i++) g += '<circle class="ff" style="animation-delay:' + (i * 0.55).toFixed(2) + 's" cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="2.4" fill="#ffe27a"/><circle class="ff" style="animation-delay:' + (i * 0.55).toFixed(2) + 's" cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="6" fill="#ffe27a" opacity="0.18"/>';
     }
+    DECOR.forEach(function (d) {
+      var pl = (state.placed || {})[d[0]];
+      if (pl) g += '<g class="deco" transform="translate(' + (pl.x - 18) + ' ' + (pl.y - 34) + ') scale(0.9)">' + d[2] + '</g>';
+    });
     if (state.watered === today()) {
       g += '<g class="drops" aria-hidden="true">' + [[118, 14], [150, 8], [182, 16], [134, 26], [166, 28]].map(function (q, k) { return '<path class="dr" style="animation-delay:' + (k * 0.4).toFixed(1) + 's" d="M' + q[0] + ' ' + q[1] + ' q4 6 0 10 q-4 -4 0 -10z" fill="#5fb0d9"/>'; }).join('') + '</g>';
     }
-    return '<svg class="garden' + (eve ? ' eve' : '') + (state.watered === today() ? ' wet' : '') + '" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden at ' + (eve ? 'night, with a moon and fireflies' : 'day') + ': ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
+    return '<svg class="garden' + (placing ? ' placing' : '') + (eve ? ' eve' : '') + (state.watered === today() ? ' wet' : '') + '" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden at ' + (eve ? 'night, with a moon and fireflies' : 'day') + ': ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
   }
   function gardenCard() {
     var t = totalPrayers(), wd = state.watered === today();
-    return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + companionHtml() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
+    return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + (placing ? '<p class="small center-t">Tap the garden where you want it. <button class="linkish" id="placecancel" type="button">Cancel</button></p>' : '') + companionHtml() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
       (wd ? '<p class="small">Watered today. ' + esc(encourage()) + '</p>' :
         '<div class="row center"><button class="btn ghost" id="water" type="button">Water the garden</button></div><p class="muted small">A small moment, any time today. No pressure.</p>') +
       '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + levelBar() + goalBar() + collectionHtml() + treasuresHtml() +
@@ -1204,7 +1211,7 @@
     if (breathTimer || breathOverlay) endBreath('');
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* no audio */ }
     var hash = (location.hash || '#today').slice(1);
-    if (hash !== 'today') { justPrayed = null; lvlUp = null; }
+    if (hash !== 'today') { justPrayed = null; lvlUp = null; placing = null; }
     if (hash === 'today' && !state.welcomed && totalPrayers() === 0) { hash = 'welcome'; history.replaceState(null, '', '#welcome'); }
     var html, active = 'today', m;
     if ((m = new RegExp('^(' + PATHRE + ')-(\\d+)$').exec(hash))) { html = viewDay(m[1], +m[2]); active = 'paths'; }
@@ -1412,12 +1419,21 @@
       toast(state.testMode ? 'Test mode on' : 'Test mode off');
       route();
     });
+    document.querySelectorAll('[data-place]').forEach(function (b) { b.addEventListener('click', function () { placing = b.getAttribute('data-place'); toast('Tap the garden where you want it'); route(); var sv = document.querySelector('svg.garden'); if (sv && sv.scrollIntoView) sv.scrollIntoView({ block: 'center' }); }); });
+    document.querySelectorAll('[data-away]').forEach(function (b) { b.addEventListener('click', function () { delete state.placed[b.getAttribute('data-away')]; save(); toast('Put away. It stays yours.'); route(); }); });
+    on('placecancel', 'click', function () { placing = null; route(); });
+    var gsv = document.querySelector('svg.garden');
+    if (gsv && placing) gsv.addEventListener('click', function (e) {
+      var r = gsv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 300), y = Math.round((e.clientY - r.top) / r.height * 156);
+      x = Math.max(16, Math.min(284, x)); y = Math.max(70, Math.min(150, y));
+      state.placed = state.placed || {}; state.placed[placing] = { x: x, y: y }; placing = null; save(); sparkle(false); buzz(10); toast('Placed'); route();
+    });
     on('thanks', 'click', function () { state.thanks = today(); addXp(2); save(); toast('Thank you. That is a lovely thing to do.'); sparkle(false); buzz(10); route(); });
     on('chest', 'click', function (e) {
       if (state.chestDate === today()) return;
       state.chestDate = today(); state.decor = state.decor || [];
       var next = DECOR.filter(function (d) { return state.decor.indexOf(d[0]) < 0; })[0], msg;
-      if (next) { state.decor.push(next[0]); msg = 'You found a ' + next[1].toLowerCase() + ' for your garden.'; }
+      if (next) { state.decor.push(next[0]); state.placed = state.placed || {}; var sl = SLOTS[next[0]]; if (sl) state.placed[next[0]] = { x: sl[0], y: sl[1] }; msg = 'You found a ' + next[1].toLowerCase() + ' and it is already in your garden. Tap it in Garden treasures to move it.'; }
       else msg = BLESSINGS[(state.xp || 0) % BLESSINGS.length];
       addXp(5); save();
       var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 26); sparkle(true); buzz([15, 30, 15, 30, 15]);
