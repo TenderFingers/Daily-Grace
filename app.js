@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -179,6 +179,77 @@
     return { n: n, atRisk: gap === 2 };
   }
   function streak() { return streakInfo().n; }
+  function graceInfo() {
+    var keys = Object.keys(streakDates()).map(dayNum).sort(function (a, b) { return b - a; });
+    var t = dayNum(today());
+    if (!keys.length || t - keys[0] > 2) return null;
+    var first = null, lastGrace = null;
+    for (var i = 1; i < keys.length; i++) {
+      var g = keys[i - 1] - keys[i];
+      if (g === 1) continue;
+      if (g === 2 && (lastGrace === null || lastGrace - keys[i - 1] >= 7)) { lastGrace = keys[i - 1]; if (first === null) first = keys[i - 1]; continue; }
+      break;
+    }
+    if (first === null || t - first >= 7) return { ready: true, days: 0 };
+    return { ready: false, days: 7 - (t - first) };
+  }
+  function lastPrayedGap() {
+    var keys = Object.keys(streakDates()).map(dayNum);
+    return keys.length ? dayNum(today()) - Math.max.apply(null, keys) : -1;
+  }
+  // nearest next find, as a gentle progress bar
+  function goalBar() {
+    var t = totalPrayers(), best = null, fin = finishedPaths();
+    Object.keys(COLLECT).forEach(function (id) {
+      var p = PATHS[id]; if (!p || hidden(p) || fin.indexOf(id) >= 0) return;
+      var left = p.days.length - doneCount(p), frac = doneCount(p) / p.days.length;
+      if (doneCount(p) > 0 && (!best || frac > best.frac)) best = { frac: frac, left: left, label: COLLECT[id][0], lbl2: 'finish ' + p.name };
+    });
+    var ms = null; MILESTONES.forEach(function (m) { if (!ms && m[0] > t) ms = m; });
+    var opt = ms ? { frac: t / ms[0], left: ms[0] - t, label: ms[1], lbl2: 'prayers' } : null;
+    var pick = best && (!opt || best.left <= opt.left) ? best : opt;
+    if (!pick) return '';
+    var pct = Math.round(Math.min(1, pick.frac) * 100);
+    return '<div class="goal"><div class="small"><strong>' + pick.left + (pick.left === 1 ? ' more' : ' more') + '</strong> to ' + (pick.lbl2 === 'prayers' ? 'reach “' : 'find the ') + esc(pick.label) + (pick.lbl2 === 'prayers' ? '”' : '') + '</div><div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div></div>';
+  }
+  // ---------- garden companion ----------
+  var PETS = {
+    wren: ['Wren', '<ellipse cx="20" cy="24" rx="11" ry="9" fill="#b9814a"/><circle cx="28" cy="15" r="7" fill="#c99560"/><path d="M34 15l6 2-6 2z" fill="#e5b04f"/><circle cx="30" cy="14" r="1.4" fill="#2b2118"/><path d="M9 22l-7-4 3 8z" fill="#8a5f33"/>'],
+    firefly: ['Firefly', '<circle cx="20" cy="22" r="14" fill="#f3d36b" opacity=".25"/><ellipse cx="20" cy="22" rx="6" ry="8" fill="#3b3a35"/><ellipse cx="20" cy="26" rx="5" ry="5" fill="#f3d36b"/><ellipse cx="13" cy="16" rx="5" ry="3" fill="#cfe6f2" opacity=".8" transform="rotate(-30 13 16)"/><ellipse cx="27" cy="16" rx="5" ry="3" fill="#cfe6f2" opacity=".8" transform="rotate(30 27 16)"/>'],
+    bunny: ['Bunny', '<ellipse cx="20" cy="27" rx="11" ry="9" fill="#e9e2d6"/><circle cx="20" cy="17" r="8" fill="#f1ebe0"/><ellipse cx="15" cy="7" rx="3" ry="8" fill="#f1ebe0"/><ellipse cx="25" cy="7" rx="3" ry="8" fill="#f1ebe0"/><circle cx="17" cy="17" r="1.3" fill="#2b2118"/><circle cx="23" cy="17" r="1.3" fill="#2b2118"/><circle cx="20" cy="20" r="1.3" fill="#e07a8a"/>']
+  };
+  function petGreeting(nm) {
+    var h = hourNow();
+    if (justPrayed) return nm + ' is so glad you came.';
+    if (prayedToday2()) return nm + ' is resting happily in the garden.';
+    if (h < 5) return nm + ' is up late with you.';
+    if (h < 12) return 'Good morning. ' + nm + ' saved you a sunny spot.';
+    if (h < 18) return nm + ' is glad to see you.';
+    return nm + ' is settling in for the evening.';
+  }
+  function prayedToday2() { return !!streakDates()[today()]; }
+  function companionHtml() {
+    var pet = state.pet;
+    if (!pet || !PETS[pet.k]) {
+      return '<div class="pet-pick"><p class="small"><strong>Meet a garden companion</strong></p><p class="muted small">Choose a friend for your garden. They are always glad to see you, whether you came today or not.</p><div class="row center">' +
+        Object.keys(PETS).map(function (k) { return '<button class="chip petbtn" type="button" data-pk="' + k + '"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">' + PETS[k][1] + '</svg> ' + PETS[k][0] + '</button>'; }).join('') +
+        '</div><label for="petname" class="small">Give them a name (optional)</label><input type="text" id="petname" maxlength="16" placeholder="for example, Pip"></div>';
+    }
+    var nm = esc(pet.n || PETS[pet.k][0]);
+    return '<div class="pet' + (justPrayed ? ' hop' : '') + '"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true">' + PETS[pet.k][1] + '</svg><p class="small">' + petGreeting(nm) + '</p><button class="linkish" id="petchange" type="button">Change</button></div>';
+  }
+  // ---------- pray alongside a friend ----------
+  function friendCard() {
+    return '<section class="card"><h2>Pray alongside a friend</h2><p class="muted small">Pick one person to walk with. You do not need to match each other. No one sees whether you prayed.</p>' +
+      '<div class="row"><button class="btn" id="invite" type="button">Invite a friend</button><button class="btn ghost" id="pfy" type="button">Send “praying for you”</button></div></section>';
+  }
+  function shareText(text) {
+    var url = location.href.split('#')[0];
+    if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () { /* cancelled */ }); return; }
+    var full = text + ' ' + url;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(function () { toast('Copied, ready to paste'); }, function () { toast(full); });
+    else toast(full);
+  }
   // first open, unfinished day in a path (or null)
   function nextOpen(p) {
     for (var i = 0; i < p.days.length; i++) {
@@ -446,10 +517,10 @@
   }
   function gardenCard() {
     var t = totalPrayers(), wd = state.watered === today();
-    return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
+    return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + companionHtml() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
       (wd ? '<p class="small">Watered today. ' + esc(encourage()) + '</p>' :
         '<div class="row center"><button class="btn ghost" id="water" type="button">Water the garden</button></div><p class="muted small">A small moment, any time today. No pressure.</p>') +
-      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + collectionHtml() +
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + goalBar() + collectionHtml() +
       '<p class="small tl">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
   }
   // ---------- check-in: how is your heart today? ----------
@@ -670,7 +741,7 @@
     var amenH = h; h = '';
     var hero = '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
       '<div><h2>' + (s === 1 ? '1 day streak' : s + ' day streak') + '</h2>' +
-      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + '</div></div><details class="daygrid"><summary>See all ' + p.days.length + ' days</summary>' + dots(p) + '</details></section>';
+      '<p class="muted small">' + esc(p.name) + ': ' + doneCount(p) + ' of ' + p.days.length + ' days finished</p>' + (streakInfo().atRisk ? '<p class="muted small">You missed yesterday. Pray today and your streak keeps going.</p>' : '') + (function () { var g = s > 0 ? graceInfo() : null; return g ? '<p class="muted small">' + (g.ready ? 'A grace day is saved for you.' : 'Grace day used. Another returns in ' + g.days + (g.days === 1 ? ' day.' : ' days.')) + '</p>' : ''; })() + '</div></div><details class="daygrid"><summary>See all ' + p.days.length + ' days</summary>' + dots(p) + '</details></section>';
     if (allDone(p)) {
       h += '<section class="card"><p class="eyebrow">All done</p><h1>You finished ' + esc(p.name) + '</h1>' +
         '<p class="read">Thank you for praying along. Tell us what worked and what did not.</p>' +
@@ -690,7 +761,8 @@
       h += '<section class="card"><p class="eyebrow">' + esc(p.name) + '</p><h1>' + (today() < first.date ? 'Coming soon' : 'Come back tomorrow') + '</h1>' +
         '<p class="read">' + msg + '</p><div class="row"><a class="btn ghost" href="#list-' + p.id + '">See all days</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
     }
-    return amenH + groupCard() + h + recapCard() + hero + gardenCard() + checkinCard() + peopleCard() + eveningCard(p);
+    var gapN = lastPrayedGap(), wb = (gapN >= 3 && !justPrayed) ? '<section class="card"><p class="eyebrow">Welcome back</p><p class="read">No catching up needed. Begin with today, whenever you are ready.</p></section>' : '';
+    return amenH + wb + groupCard() + h + recapCard() + hero + gardenCard() + checkinCard() + peopleCard() + friendCard() + eveningCard(p);
   }
 
   function pathCard(p) {
@@ -1291,6 +1363,10 @@
       toast(state.testMode ? 'Test mode on' : 'Test mode off');
       route();
     });
+    on('invite', 'click', function () { shareText('I am praying a little each day with Seedtime. Want to walk with me?'); });
+    on('pfy', 'click', function () { shareText('Praying for you today.'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pk]'), function (b) { b.addEventListener('click', function () { var nm = document.getElementById('petname'); state.pet = { k: b.getAttribute('data-pk'), n: nm ? nm.value.trim().slice(0, 16) : '' }; save(); toast('Welcome to the garden'); sparkle(false); route(); }); });
+    on('petchange', 'click', function () { state.pet = null; save(); route(); });
     on('anchor', 'input', function (e) { state.anchor = e.target.value.slice(0, 40); save(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-an]'), function (b) { b.addEventListener('click', function () { state.anchor = b.getAttribute('data-an'); save(); var a = document.getElementById('anchor'); if (a) a.value = state.anchor; toast('Saved: after ' + state.anchor); }); });
     on('haptics', 'change', function (e) { state.haptics = e.target.checked; save(); buzz(15); });

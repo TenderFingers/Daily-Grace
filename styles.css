@@ -260,3 +260,14 @@ select { width: 100%; }
 .plist li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .chip.on { background: var(--accent); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pressed-line { animation: none; } }
+
+.goal { margin: 10px 0; }
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .6s ease; }
+.pet, .pet-pick { margin: 8px 0; text-align: center; }
+.pet svg { display: block; margin: 0 auto; }
+.pet.hop svg { animation: petHop .7s ease 2; }
+@keyframes petHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px); } }
+.petbtn { display: inline-flex; align-items: center; gap: 6px; }
+.linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; font-size: 0.8rem; cursor: pointer; min-height: 32px; }
+@media (prefers-reduced-motion: reduce) { .pet.hop svg { animation: none; } .bar span { transition: none; } }
