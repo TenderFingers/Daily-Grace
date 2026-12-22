@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -264,6 +264,59 @@
   var STAGES = [[0, 'A seed'], [1, 'A sprout'], [4, 'A seedling'], [9, 'Growing'], [17, 'Leafy'], [30, 'Blooming'], [60, 'Fruitful']];
   function stageOf(t) { var s = STAGES[0][1]; STAGES.forEach(function (x) { if (t >= x[0]) s = x[1]; }); return s; }
 
+
+  // ---------- small moments of feedback (no pressure, never required) ----------
+  var audioCtx = null;
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function buzz(p) { if (state.haptics !== false && navigator.vibrate) { try { navigator.vibrate(p || 10); } catch (e) { /* no haptics */ } } }
+  function chime(freq, delay) {
+    if (!state.sounds) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var t0 = audioCtx.currentTime + (delay || 0), o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = freq || 660;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.07, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.65);
+    } catch (e) { /* no audio */ }
+  }
+  function burst(x, y, n) {
+    if (reducedMotion()) return;
+    var box = document.createElement('div'); box.className = 'burst'; box.setAttribute('aria-hidden', 'true');
+    var cols = ['#e07a8a', '#e5b04f', '#b98ad8', '#6db4d6', '#7bb88a', '#f3c24f'];
+    for (var i = 0; i < (n || 16); i++) {
+      var a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 90, sp = document.createElement('span');
+      sp.className = 'petal'; sp.style.left = x + 'px'; sp.style.top = y + 'px'; sp.style.background = cols[i % cols.length];
+      sp.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px'); sp.style.setProperty('--dy', Math.round(Math.sin(a) * d - 30) + 'px'); sp.style.setProperty('--rot', Math.round(Math.random() * 360) + 'deg');
+      box.appendChild(sp);
+    }
+    document.body.appendChild(box); setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 1300);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.btn, .chip') : null;
+    if (!t) return;
+    buzz(6);
+    t.classList.remove('tap'); void t.offsetWidth; t.classList.add('tap');
+  }, true);
+  // three small ticks as you move through a day's reading, prayer and reflection
+  function watchSteps() {
+    var bar = document.getElementById('steps');
+    if (!bar || !('IntersectionObserver' in window)) return;
+    var map = { Read: 'read', Pray: 'pray', Reflect: 'reflect' }, seen = {}, io;
+    function mark(k) {
+      if (seen[k]) return; seen[k] = true;
+      var el = bar.querySelector('[data-st="' + k + '"]'); if (el) el.classList.add('on');
+      buzz(6);
+      if (seen.read && seen.pray && seen.reflect) { var c = document.getElementById('complete'); if (c && !/✓/.test(c.textContent)) c.classList.add('ready'); }
+    }
+    io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) { if (en.isIntersecting) { mark(en.target.getAttribute('data-step')); io.unobserve(en.target); } });
+    }, { threshold: 0.6 });
+    document.querySelectorAll('section.card').forEach(function (c) {
+      var h = c.querySelector('h2'), k = h && map[h.textContent.trim()];
+      if (k) { c.setAttribute('data-step', k); io.observe(c); }
+    });
+  }
+
   // ---------- gentle daily touches ----------
   var ENCOURAGE = ['You are allowed to start small today.', 'Rest is part of the rhythm, too.', 'God is glad you are here.', 'A few quiet minutes is plenty.', 'Grace for today, and grace for tomorrow.', 'Nothing here keeps score of your days.', 'Whatever today holds, you are held.', 'Slow is fine. Quiet is fine.', 'Come as you are.', 'Small seeds still grow.', 'You do not have to earn this.', 'Take a breath. You are doing better than you think.', 'Every prayer counts, even the short ones.', 'Be gentle with yourself today.'];
   function encourage() { return ENCOURAGE[dayNum(today()) % ENCOURAGE.length]; }
@@ -376,7 +429,7 @@
   }
   function gardenCard() {
     var t = totalPrayers(), wd = state.watered === today();
-    return '<section class="card garden-card">' + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
+    return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
       (wd ? '<p class="small">Watered today. ' + esc(encourage()) + '</p>' :
         '<div class="row center"><button class="btn ghost" id="water" type="button">Water the garden</button></div><p class="muted small">A small moment, any time today. No pressure.</p>') +
       '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + collectionHtml() +
@@ -712,6 +765,7 @@
     var done = isDone(p, n);
     var note = state[p.noteKey][n] || '';
     return '<p class="eyebrow">' + esc(p.name) + ' · Day ' + d.day + ' of ' + p.days.length + (p.dated ? ' · ' + niceDate(d.date) : '') + '</p><h1>' + esc(d.title) + '</h1>' +
+      '<div class="steps" id="steps" aria-hidden="true"><span data-st="read">Read</span><span data-st="pray">Pray</span><span data-st="reflect">Reflect</span></div>' +
       '<section class="card"><h2>Read</h2><p class="ref">' + esc(d.ref) + '</p>' + passage(p, n) +
       '<p class="muted small">World English Bible, British Edition (public domain). <a href="' + webLink(d.ref) + '" target="_blank" rel="noopener">Open on BibleGateway</a></p></section>' +
       '<section class="card"><p class="read">' + esc(d.leadIn) + '</p></section>' +
@@ -744,6 +798,9 @@
       '<div class="row"><button class="btn" id="rsave" type="button">Save time</button></div>' +
       '<label for="rtime2">Evening reminder (optional)</label><input type="time" id="rtime2" value="' + esc(state.reminder2) + '">' +
       '<p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Nothing saved yet.') + (state.reminder2 ? ' · Evening: ' + esc(state.reminder2) : '') + '</p>' + note + '</section>' +
+      '<section class="card"><h2>Feel and sound</h2><p class="read">Small touches that make each moment feel good. Turn any of them off.</p>' +
+      '<label class="check"><input type="checkbox" id="haptics"' + (state.haptics !== false ? ' checked' : '') + '> Gentle vibration on taps (where your phone allows it)</label>' +
+      '<label class="check"><input type="checkbox" id="sounds"' + (state.sounds ? ' checked' : '') + '> Soft chimes</label></section>' +
       '<section class="card"><h2>Night Prayer</h2><p class="read">A short prayer to end your day. It is never automatic. If you turn this on, a quiet option appears on Today after the time you choose.</p>' +
       '<label class="check"><input type="checkbox" id="nighton"' + (state.nightOn ? ' checked' : '') + '> Offer Night Prayer on Today</label>' +
       '<label for="nightstart">Offer it from</label><input type="time" id="nightstart" value="' + esc(state.nightStart || '18:00') + '">' +
@@ -1069,9 +1126,11 @@
     if (m) {
       var p = PATHS[m[1]], n = +m[2], d = getDay(p, n);
       on('note', 'input', function (e) { state[p.noteKey][n] = e.target.value; save(); });
+      watchSteps();
       on('breathe', 'click', function () { startBreath(d && d.pause); });
-      on('complete', 'click', function () {
+      on('complete', 'click', function (e) {
         if (!isDone(p, n)) {
+          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); chime(660); chime(880, 0.14); buzz([20, 40, 20]);
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
           justPrayed = { night: p.id === 'night', path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
@@ -1176,11 +1235,13 @@
         save(); route();
       });
     });
-    on('water', 'click', function () {
+    on('water', 'click', function (e) {
       if (state.watered === today()) return;
+      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 8); chime(700); buzz([10, 30, 10]);
       state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; save();
       toast(encourage()); route();
     });
+    if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
     on('recapok', 'click', function () { var r = recapInfo(); if (r) { state.recapSeen = r.key; save(); } route(); });
     on('msshare', 'click', function () { if (justPrayed && justPrayed.milestone) shareMilestone(justPrayed.milestone); });
     document.querySelectorAll('[data-mood]').forEach(function (b) {
@@ -1207,6 +1268,8 @@
       toast(state.testMode ? 'Test mode on' : 'Test mode off');
       route();
     });
+    on('haptics', 'change', function (e) { state.haptics = e.target.checked; save(); buzz(15); });
+    on('sounds', 'change', function (e) { state.sounds = e.target.checked; save(); chime(660); });
     on('nighton', 'change', function (e) { state.nightOn = e.target.checked; save(); toast(state.nightOn ? 'Night Prayer will be offered' : 'Night Prayer is off'); });
     on('nightstart', 'change', function (e) { if (e.target.value) { state.nightStart = e.target.value; save(); toast('Saved'); } });
     on('rsave', 'click', function () {
