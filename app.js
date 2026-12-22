@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, people: [], peopleShift: 0, trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -263,6 +263,59 @@
   function finishedPaths() { return ORDER.filter(function (id) { return !hidden(PATHS[id]) && PATHS[id].days.length && allDone(PATHS[id]); }); }
   var STAGES = [[0, 'A seed'], [1, 'A sprout'], [4, 'A seedling'], [9, 'Growing'], [17, 'Leafy'], [30, 'Blooming'], [60, 'Fruitful']];
   function stageOf(t) { var s = STAGES[0][1]; STAGES.forEach(function (x) { if (t >= x[0]) s = x[1]; }); return s; }
+
+  // ---------- gentle daily touches ----------
+  var ENCOURAGE = ['You are allowed to start small today.', 'Rest is part of the rhythm, too.', 'God is glad you are here.', 'A few quiet minutes is plenty.', 'Grace for today, and grace for tomorrow.', 'Nothing here keeps score of your days.', 'Whatever today holds, you are held.', 'Slow is fine. Quiet is fine.', 'Come as you are.', 'Small seeds still grow.', 'You do not have to earn this.', 'Take a breath. You are doing better than you think.', 'Every prayer counts, even the short ones.', 'Be gentle with yourself today.'];
+  function encourage() { return ENCOURAGE[dayNum(today()) % ENCOURAGE.length]; }
+  var MILESTONES = [
+    [1, 'Your first prayer', 'Every garden begins with one seed. Well done for starting.'],
+    [7, 'Seven prayers', 'A week of prayers. Notice what has been quietly growing in you.'],
+    [14, 'Fourteen prayers', 'Two weeks of showing up at your own pace. Grace upon grace.'],
+    [21, 'Twenty-one prayers', 'Habits take root slowly. Yours is taking root.'],
+    [40, 'Forty prayers', 'Scripture returns to forty for seasons of preparation. You have come a long way.'],
+    [100, 'One hundred prayers', 'A hundred times you turned toward God. Thank you for tending this.']
+  ];
+  var COLLECT = {
+    start: ['Seedling', '<path d="M12 28h16l-2 9H14z" fill="#b9805a"/><path d="M20 28V18" stroke="#4f8f5b" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="14.5" cy="19" rx="6" ry="3" transform="rotate(-25 14.5 19)" fill="#6fae78"/><ellipse cx="25.5" cy="16" rx="6" ry="3" transform="rotate(25 25.5 16)" fill="#6fae78"/>'],
+    advent: ['Advent candle', '<rect x="16" y="16" width="8" height="20" rx="2" fill="#f4ecd8" stroke="#d9cdb0"/><rect x="16" y="16" width="8" height="4" fill="#8e6bb8"/><path d="M20 6c3 4 3 7 0 9-3-2-3-5 0-9z" fill="#f3b63f"/>'],
+    christmas: ['Christmas star', '<polygon points="20,5 24,15 35,16 26,23 29,34 20,28 11,34 14,23 5,16 16,15" fill="#f3c24f"/>'],
+    lent: ['Crocus', '<path d="M20 35V22" stroke="#4f8f5b" stroke-width="2.5" stroke-linecap="round"/><path d="M20 22c-7-2-8-10-6-14 4 2 6 7 6 14z" fill="#9a77c9"/><path d="M20 22c7-2 8-10 6-14-4 2-6 7-6 14z" fill="#8a64bd"/><path d="M20 22c-2-6-1-12 0-16 1 4 2 10 0 16z" fill="#b392d9"/>'],
+    easter: ['Easter lily', '<path d="M20 36V20" stroke="#4f8f5b" stroke-width="2.5" stroke-linecap="round"/><path d="M8 8c6 2 10 8 12 14 2-6 6-12 12-14-1 8-5 15-12 17-7-2-11-9-12-17z" fill="#ffffff" stroke="#c9d3dc"/><circle cx="20" cy="18" r="2" fill="#f3c24f"/>'],
+    eastertide: ['Dove', '<path d="M6 22c6-2 9-6 11-11 2 4 5 6 10 7-3 1-4 3-4 6 4-1 7-3 9-6-1 7-6 12-14 12-6 0-10-3-12-8z" fill="#ffffff" stroke="#9fb4c6"/><circle cx="26" cy="15" r="1" fill="#17283a"/>'],
+    night: ['Night lantern', '<rect x="13" y="12" width="14" height="20" rx="3" fill="#1d2b45"/><rect x="16" y="15" width="8" height="14" rx="2" fill="#ffe27a"/><path d="M15 12c0-5 10-5 10 0" stroke="#8a6b4a" stroke-width="2" fill="none"/>']
+  };
+  function collectionHtml() {
+    var ids = Object.keys(COLLECT).filter(function (id) { return PATHS[id] && !hidden(PATHS[id]); });
+    var fin = finishedPaths(), got = ids.filter(function (id) { return fin.indexOf(id) >= 0; }).length;
+    return '<details class="collect"><summary>My collection (' + got + ' of ' + ids.length + ')</summary><div class="coll">' + ids.map(function (id) {
+      var on = fin.indexOf(id) >= 0, c = COLLECT[id];
+      return '<div class="citem' + (on ? '' : ' locked') + '"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' + c[1] + '</svg><span class="small">' + esc(c[0]) + '</span>' +
+        '<span class="muted tiny">' + (on ? 'Found' : 'Finish ' + esc(PATHS[id].name) + ' to find this') + '</span></div>';
+    }).join('') + '</div><p class="muted small">Nothing here is ever taken away.</p></details>';
+  }
+  function dateOfDay(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
+  function recapInfo() {
+    var t = dayNum(today()), dow = (t + 4) % 7;
+    if (dow !== 0 && dow !== 1) return null;
+    var end = dow === 0 ? t : t - 1, key = dateOfDay(end);
+    if (state.recapSeen === key) return null;
+    var sd = streakDates(), pf = state.prayedFor || {}, days = 0, ppl = 0, i;
+    for (i = end - 6; i <= end; i++) {
+      var dk = dateOfDay(i);
+      if (sd[dk]) days++;
+      if (pf[dk] && pf[dk].length) ppl++;
+    }
+    if (!days) return null;
+    return { key: key, days: days, people: ppl };
+  }
+  function recapCard() {
+    var r = recapInfo();
+    if (!r) return '';
+    var msg = r.days >= 5 ? 'A steady, faithful week.' : r.days >= 3 ? 'A good rhythm is forming.' : 'Every day you came is a gift. Showing up even once is enough.';
+    return '<section class="card recap"><p class="eyebrow">Your week</p><h2>You prayed on ' + r.days + (r.days === 1 ? ' day' : ' days') + ' this week</h2><p class="read">' + msg +
+      (r.people ? ' You also prayed for someone on your list on ' + r.people + (r.people === 1 ? ' day.' : ' days.') : '') + '</p>' +
+      '<p class="muted small">A new week begins fresh. Nothing is owed.</p><div class="row"><button class="btn ghost" id="recapok" type="button">Thank you</button></div></section>';
+  }
   function gardenSvg() {
     var t = totalPrayers(), fin = finishedPaths(), g = '', i, cx = 150, base = 136;
     var h = Math.min(112, 12 + Math.round(t * 2.6)), eve = isEvening();
@@ -316,12 +369,18 @@
       var nff = Math.min(7, 2 + Math.floor(t / 8)), pos = [[90, 100], [205, 92], [60, 70], [236, 112], [120, 56], [180, 70], [150, 40]];
       for (i = 0; i < nff; i++) g += '<circle class="ff" style="animation-delay:' + (i * 0.55).toFixed(2) + 's" cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="2.4" fill="#ffe27a"/><circle class="ff" style="animation-delay:' + (i * 0.55).toFixed(2) + 's" cx="' + pos[i][0] + '" cy="' + pos[i][1] + '" r="6" fill="#ffe27a" opacity="0.18"/>';
     }
-    return '<svg class="garden' + (eve ? ' eve' : '') + '" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden at ' + (eve ? 'night, with a moon and fireflies' : 'day') + ': ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
+    if (state.watered === today()) {
+      g += '<g class="drops" aria-hidden="true">' + [[118, 14], [150, 8], [182, 16], [134, 26], [166, 28]].map(function (q, k) { return '<path class="dr" style="animation-delay:' + (k * 0.4).toFixed(1) + 's" d="M' + q[0] + ' ' + q[1] + ' q4 6 0 10 q-4 -4 0 -10z" fill="#5fb0d9"/>'; }).join('') + '</g>';
+    }
+    return '<svg class="garden' + (eve ? ' eve' : '') + (state.watered === today() ? ' wet' : '') + '" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden at ' + (eve ? 'night, with a moon and fireflies' : 'day') + ': ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
   }
   function gardenCard() {
-    var t = totalPrayers();
+    var t = totalPrayers(), wd = state.watered === today();
     return '<section class="card garden-card">' + gardenSvg() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
-      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p><p class="small tl">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
+      (wd ? '<p class="small">Watered today. ' + esc(encourage()) + '</p>' :
+        '<div class="row center"><button class="btn ghost" id="water" type="button">Water the garden</button></div><p class="muted small">A small moment, any time today. No pressure.</p>') +
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + collectionHtml() +
+      '<p class="small tl">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
   }
   // ---------- check-in: how is your heart today? ----------
   var MOODS = [
@@ -386,17 +445,17 @@
   }
   function viewWelcome() {
     state.welcomed = true; save();
-    var h = '<h1>Welcome to Seedtime</h1><section class="card"><p class="read">A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.</p></section>' +
+    var h = '<h1>Welcome to Seedtime</h1><section class="card"><p class="read">A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.</p><p class="muted small">Start small. Five minutes is plenty, and missing a day never costs you anything here.</p></section>' +
       '<section class="card"><h2>What would help you most?</h2><div class="chips">' + GOALS.map(function (g) {
         return '<button class="chip' + (state.goal === g.k ? ' on' : '') + '" type="button" data-goal="' + g.k + '">' + esc(g.label) + '</button>';
       }).join('') + '</div><p class="muted small" id="goalmsg">' + (state.goal ? 'Got it. We will start you on ' + esc(PATHS[state.path].name) + '.' : 'Pick one and we will choose where to begin. You can change this any time.') + '</p></section>' +
-      '<section class="card"><h2>A daily reminder</h2><p class="muted small">Pick the time that suits you.</p><label for="rtime">Reminder time</label><input type="time" id="rtime" value="' + esc(state.reminder) + '">' +
+      '<section class="card"><h2>A daily reminder</h2><p class="muted small">Pick the time that suits you, or choose one of these.</p><div class="chips" id="rchips"><button class="chip" type="button" data-rt="07:00">Morning</button><button class="chip" type="button" data-rt="12:00">Midday</button><button class="chip" type="button" data-rt="20:00">Evening</button><button class="chip" type="button" data-rt="21:30">Before bed</button></div><label for="rtime">Reminder time</label><input type="time" id="rtime" value="' + esc(state.reminder) + '">' +
       '<div class="row"><button class="btn ghost" id="rsave" type="button">Save time</button></div><p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Optional.') + '</p></section>';
     if (!standalone()) {
       h += '<section class="card"><h2>Add it to your Home Screen</h2><p class="read">Then it opens like an app, and reminders can reach you.</p>' +
         '<p class="small"><strong>iPhone:</strong> tap the Share button, then Add to Home Screen.</p><p class="small"><strong>Android:</strong> open the browser menu, then Install app or Add to Home screen.</p></section>';
     }
-    return h + '<div class="row"><button class="btn" id="begin" type="button">Begin</button></div>';
+    return h + '<div class="row"><button class="btn" id="begin" type="button">Begin my first prayer</button></div>';
   }
   var BK_SKIP = { unlock: 1, pushOn: 1 };
   function makeBackup() {
@@ -423,25 +482,38 @@
       '<section class="card"><h2>Restore from a code</h2><label for="bkin">Paste your backup code</label><textarea id="bkin" rows="4"></textarea>' +
       '<div class="row"><button class="btn" id="bkrestore" type="button">Restore</button></div><p class="muted small" id="bkmsg">Restoring replaces what is on this phone.</p></section>';
   }
+  function activePeople() { return (state.people || []).filter(function (x) { return !x.answered; }); }
+  function prayedToday(id) { return ((state.prayedFor || {})[today()] || []).indexOf(id) >= 0; }
   function viewPeople() {
-    var list = state.people || [];
+    var list = activePeople(), ans = (state.people || []).filter(function (x) { return x.answered; });
+    var days = Object.keys(state.prayedFor || {}).length;
     var h = '<h1>People I’m praying for</h1><section class="card"><p class="read">Add the names of people you want to hold in prayer. Each day Today will suggest one of them. This list stays on your phone.</p>' +
+      (days ? '<p class="muted small">You have prayed for people on your list on ' + days + (days === 1 ? ' day.' : ' days.') + ' Thank you for carrying them.</p>' : '') +
       '<label for="pname">Name</label><input type="text" id="pname" maxlength="60" autocomplete="off">' +
       '<label for="pnote">What to pray (optional)</label><input type="text" id="pnote" maxlength="120" autocomplete="off">' +
       '<div class="row"><button class="btn" id="padd" type="button">Add</button></div></section>';
     if (list.length) {
       h += '<section class="card"><h2>Your list</h2>' + list.map(function (x) {
-        return '<div class="row spread"><div><strong>' + esc(x.name) + '</strong>' + (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '</div><button class="btn ghost" type="button" data-prem="' + x.id + '">Remove</button></div>';
+        return '<div class="prow"><div><strong>' + esc(x.name) + '</strong>' + (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '</div>' +
+          '<div class="row"><button class="btn ghost" type="button" data-pans="' + x.id + '">Answered</button><button class="btn ghost" type="button" data-prem="' + x.id + '">Remove</button></div></div>';
+      }).join('') + '</section>';
+    }
+    if (ans.length) {
+      h += '<section class="card"><h2>Answered prayers</h2><p class="muted small">Give thanks for what God has done.</p>' + ans.map(function (x) {
+        return '<div class="prow"><div><strong>' + esc(x.name) + '</strong>' + (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '<p class="muted small">Marked answered ' + esc(niceDate(x.answered)) + '</p></div>' +
+          '<div class="row"><button class="btn ghost" type="button" data-pback="' + x.id + '">Put back on list</button><button class="btn ghost" type="button" data-prem="' + x.id + '">Remove</button></div></div>';
       }).join('') + '</section>';
     }
     return h;
   }
   function peopleCard() {
-    var list = state.people || [];
+    var list = activePeople();
     if (!list.length) return '';
-    var x = list[(dayNum(today()) + (state.peopleShift || 0)) % list.length];
+    var x = list[(dayNum(today()) + (state.peopleShift || 0)) % list.length], done = prayedToday(x.id);
     return '<section class="card"><p class="eyebrow">Someone to pray for</p><h2>' + esc(x.name) + '</h2><p class="muted">' + (x.note ? esc(x.note) : 'Take a quiet moment to pray for them today.') + '</p>' +
-      '<div class="row"><button class="btn ghost" type="button" id="pnext">Someone else</button><a class="btn ghost" href="#people">My list</a></div></section>';
+      (done ? '<p class="small"><strong>Held in prayer today.</strong> Thank you for carrying them.</p>' : '') +
+      '<div class="row">' + (done ? '' : '<button class="btn" type="button" id="pprayed" data-pid="' + x.id + '">I prayed for them</button>') +
+      '<button class="btn ghost" type="button" id="pnext">Someone else</button><a class="btn ghost" href="#people">My list</a></div></section>';
   }
   function verseText(p, n, start) {
     var rows = p.scripture[n] || [], txt = '', first = null, last = null, i;
@@ -487,6 +559,29 @@
     }, 'image/png');
   }
 
+  function shareMilestone(m) {
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#f6e8c9'); g.addColorStop(1, '#dce9f2'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(201,138,27,0.18)'; x.beginPath(); x.arc(W / 2, 430, 260, 0, Math.PI * 2); x.fill();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#c98a1b'; x.font = '500 300px Georgia, "Times New Roman", serif'; x.fillText(String(m.n), W / 2, 520);
+    x.fillStyle = '#17283a'; x.font = '500 64px Georgia, serif'; x.fillText(m.n === 1 ? 'prayer' : 'prayers', W / 2, 620);
+    x.font = '500 54px Georgia, serif';
+    var lines = wrapLines(x, m.msg, W - 240); lines.forEach(function (l, i) { x.fillText(l, W / 2, 800 + i * 78); });
+    x.font = '500 34px Georgia, serif'; x.fillStyle = '#5b6b7b'; x.fillText('Seedtime', W / 2, H - 90);
+    c.toBlob(function (blob) {
+      if (!blob) { toast('Could not make the image'); return; }
+      var file = null;
+      try { file = new File([blob], 'seedtime-milestone.png', { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        navigator.share({ files: [file], title: m.title }).catch(function () { /* cancelled */ });
+      } else {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'seedtime-milestone.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Image saved');
+      }
+    }, 'image/png');
+  }
+
   function viewToday() {
     if (hidden(PATHS[state.path])) state.path = 'start';
     var p = PATHS[state.path];
@@ -497,7 +592,8 @@
       var jp = justPrayed;
       h += '<section class="card amen"><p class="eyebrow">Amen</p><h2>' + (jp.finished ? 'You finished ' + esc(jp.path) + '.' : jp.night ? 'Sleep well.' : 'Thank you for praying.') + '</h2>' +
         '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
-        '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p></section>';
+        '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p>' +
+        (jp.milestone ? '<div class="milestone"><h3>' + esc(jp.milestone.title) + '</h3><p class="read">' + esc(jp.milestone.msg) + '</p><button class="btn ghost" id="msshare" type="button">Share this</button></div>' : '') + '</section>';
     }
     var amenH = h; h = '';
     var hero = '<section class="card hero"><div class="streak"><div class="num" aria-hidden="true">' + s + '</div>' +
@@ -522,7 +618,7 @@
       h += '<section class="card"><p class="eyebrow">' + esc(p.name) + '</p><h1>' + (today() < first.date ? 'Coming soon' : 'Come back tomorrow') + '</h1>' +
         '<p class="read">' + msg + '</p><div class="row"><a class="btn ghost" href="#list-' + p.id + '">See all days</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
     }
-    return amenH + groupCard() + h + hero + gardenCard() + checkinCard() + peopleCard() + eveningCard(p);
+    return amenH + groupCard() + h + recapCard() + hero + gardenCard() + checkinCard() + peopleCard() + eveningCard(p);
   }
 
   function pathCard(p) {
@@ -908,6 +1004,7 @@
 
   function route() {
     if (breathTimer || breathOverlay) endBreath('');
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* no audio */ }
     var hash = (location.hash || '#today').slice(1);
     if (hash !== 'today') justPrayed = null;
     if (hash === 'today' && !state.welcomed && totalPrayers() === 0) { hash = 'welcome'; history.replaceState(null, '', '#welcome'); }
@@ -978,6 +1075,9 @@
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
           justPrayed = { night: p.id === 'night', path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
+          var tot = totalPrayers(), ms = null; state.milestones = state.milestones || [];
+          MILESTONES.forEach(function (m) { if (tot >= m[0] && state.milestones.indexOf(m[0]) < 0) { state.milestones.push(m[0]); ms = m; } });
+          justPrayed.milestone = ms ? { n: ms[0], title: ms[1], msg: ms[2] } : null;
           save();
           ping('day_done', p.id);
           toast('Day ' + n + ' complete');
@@ -1000,17 +1100,17 @@
       on('listen', 'click', function () {
         var btn = document.getElementById('listen');
         if (!('speechSynthesis' in window) || !d) { toast('Audio is not available on this device'); return; }
-        if (window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
-          btn.textContent = 'Listen';
-          return;
-        }
-        var u = new SpeechSynthesisUtterance(d.prayer);
-        u.rate = 0.9;
-        u.onend = function () { btn.textContent = 'Listen'; };
-        u.onerror = u.onend;
+        var ss = window.speechSynthesis;
+        if (ss.speaking || ss.pending) { ss.cancel(); btn.textContent = 'Listen'; return; }
+        var rows = p.scripture[n] || [];
+        var text = d.ref + '. ' + rows.map(function (r) { return r[1]; }).join(' ').replace(/\s+/g, ' ') + ' ... Let us pray. ' + d.prayer;
+        var chunks = text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || [text];
         btn.textContent = 'Stop';
-        window.speechSynthesis.speak(u);
+        chunks.forEach(function (c, k) {
+          var u = new SpeechSynthesisUtterance(c.trim()); u.rate = 0.9;
+          if (k === chunks.length - 1) { u.onend = u.onerror = function () { btn.textContent = 'Listen'; }; }
+          ss.speak(u);
+        });
       });
     }
     document.querySelectorAll('[data-goal]').forEach(function (b) {
@@ -1019,7 +1119,18 @@
         state.goal = k; state.path = g.p === '*season' ? seasonPath() : g.p; if (k === 'night') state.nightOn = true; save(); route();
       });
     });
-    on('begin', 'click', function () { state.welcomed = true; save(); location.hash = '#today'; route(); });
+    on('begin', 'click', function () {
+      state.welcomed = true; save();
+      var bp = PATHS[state.path], bn = bp ? nextOpen(bp) : null;
+      location.hash = (bn !== null && bp && hasAccess(bp)) ? '#' + bp.id + '-' + bn : '#today'; route();
+    });
+    document.querySelectorAll('[data-rt]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var inp = document.getElementById('rtime'), sv = document.getElementById('rsave');
+        if (inp) inp.value = b.getAttribute('data-rt');
+        if (sv) sv.click();
+      });
+    });
     if (hash === 'backup') {
       var bk = document.getElementById('bkcode'); if (bk) bk.value = makeBackup();
       on('bkcopy', 'click', function () { copyText(makeBackup(), document.getElementById('bkcode')); });
@@ -1045,6 +1156,33 @@
       });
     });
     on('pnext', 'click', function () { state.peopleShift = (state.peopleShift || 0) + 1; save(); route(); });
+    on('pprayed', 'click', function (e) {
+      var id = e.currentTarget.getAttribute('data-pid'), who = (state.people || []).filter(function (x) { return x.id === id; })[0];
+      state.prayedFor = state.prayedFor || {}; var a = state.prayedFor[today()] = state.prayedFor[today()] || [];
+      if (a.indexOf(id) < 0) a.push(id);
+      save(); toast(who ? 'Thank you for holding ' + who.name + ' in prayer' : 'Thank you for praying'); route();
+    });
+    document.querySelectorAll('[data-pans]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pans');
+        (state.people || []).forEach(function (x) { if (x.id === id) x.answered = today(); });
+        save(); toast('Thanks be to God'); route();
+      });
+    });
+    document.querySelectorAll('[data-pback]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pback');
+        (state.people || []).forEach(function (x) { if (x.id === id) delete x.answered; });
+        save(); route();
+      });
+    });
+    on('water', 'click', function () {
+      if (state.watered === today()) return;
+      state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; save();
+      toast(encourage()); route();
+    });
+    on('recapok', 'click', function () { var r = recapInfo(); if (r) { state.recapSeen = r.key; save(); } route(); });
+    on('msshare', 'click', function () { if (justPrayed && justPrayed.milestone) shareMilestone(justPrayed.milestone); });
     document.querySelectorAll('[data-mood]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-mood');
