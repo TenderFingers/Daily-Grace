@@ -279,6 +279,16 @@
       o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.65);
     } catch (e) { /* no audio */ }
   }
+  function sparkle(big) {
+    var ns = big ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047];
+    ns.forEach(function (f, i) { chime(f, i * 0.07); });
+  }
+  var VISITORS = ['A butterfly stopped by your garden.', 'A little bird sang in your garden.', 'A gentle rain is falling on your garden.', 'A firefly is glowing in your garden.', 'A rabbit peeked out in your garden.'];
+  function surprise() {
+    var n = (state.waterCount || 0); ORDER.forEach(function (id) { if (PATHS[id]) n += doneCount(PATHS[id]); });
+    if ((n * 7 + 3) % 3 !== 0) return;
+    setTimeout(function () { toast(VISITORS[n % VISITORS.length]); chime(1175, 0); chime(1568, 0.09); buzz(12); }, 1500);
+  }
   function burst(x, y, n) {
     if (reducedMotion()) return;
     var box = document.createElement('div'); box.className = 'burst'; box.setAttribute('aria-hidden', 'true');
@@ -1130,7 +1140,7 @@
       on('breathe', 'click', function () { startBreath(d && d.pause); });
       on('complete', 'click', function (e) {
         if (!isDone(p, n)) {
-          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); chime(660); chime(880, 0.14); buzz([20, 40, 20]);
+          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([20, 40, 20]); surprise();
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
           justPrayed = { night: p.id === 'night', path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
@@ -1241,7 +1251,7 @@
       state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; save();
       toast(encourage()); route();
     });
-    if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
+    if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); sparkle(true); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
     on('recapok', 'click', function () { var r = recapInfo(); if (r) { state.recapSeen = r.key; save(); } route(); });
     on('msshare', 'click', function () { if (justPrayed && justPrayed.milestone) shareMilestone(justPrayed.milestone); });
     document.querySelectorAll('[data-mood]').forEach(function (b) {
