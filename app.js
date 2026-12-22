@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -212,6 +212,50 @@
     var pct = Math.round(Math.min(1, pick.frac) * 100);
     return '<div class="goal"><div class="small"><strong>' + pick.left + (pick.left === 1 ? ' more' : ' more') + '</strong> to ' + (pick.lbl2 === 'prayers' ? 'reach “' : 'find the ') + esc(pick.label) + (pick.lbl2 === 'prayers' ? '”' : '') + '</div><div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div></div>';
   }
+  // ---------- levels, quests and treasures ----------
+  var LEVELS = [[0, 'Seedling'], [20, 'Sprout'], [60, 'Gardener'], [120, 'Tender of Souls'], [200, 'Steward'], [320, 'Keeper of the Garden'], [480, 'Faithful Friend'], [700, 'Old Oak'], [1000, 'Evergreen']];
+  function xpNow() { return state.xp != null ? state.xp : totalPrayers() * 10; }
+  function levelOf(x) { var l = 0; LEVELS.forEach(function (v, i) { if (x >= v[0]) l = i; }); return l; }
+  var lvlUp = null;
+  function addXp(n) {
+    if (state.xp == null) state.xp = totalPrayers() * 10;
+    var before = levelOf(state.xp); state.xp += n; var after = levelOf(state.xp);
+    if (after > before) { lvlUp = { n: after + 1, title: LEVELS[after][1] }; state.lvlSeen = after + 1; }
+    return after > before;
+  }
+  function levelBar() {
+    var x = xpNow(), l = levelOf(x), nxt = LEVELS[l + 1];
+    var pct = nxt ? Math.round((x - LEVELS[l][0]) / (nxt[0] - LEVELS[l][0]) * 100) : 100;
+    return '<div class="goal"><div class="small"><strong>Level ' + (l + 1) + ' · ' + esc(LEVELS[l][1]) + '</strong>' + (nxt ? ' · ' + (nxt[0] - x) + ' to ' + esc(nxt[1]) : ' · you have reached the top') + '</div><div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div></div>';
+  }
+  var DECOR = [
+    ['bench', 'Garden bench', '<rect x="6" y="18" width="28" height="5" rx="2" fill="#a8743f"/><rect x="8" y="23" width="3" height="9" fill="#7d5530"/><rect x="29" y="23" width="3" height="9" fill="#7d5530"/><rect x="6" y="11" width="28" height="4" rx="2" fill="#c08850"/>'],
+    ['lantern', 'Little lantern', '<rect x="14" y="8" width="12" height="18" rx="3" fill="#f3d36b"/><rect x="12" y="6" width="16" height="3" fill="#6b4a2a"/><rect x="12" y="26" width="16" height="3" fill="#6b4a2a"/><circle cx="20" cy="17" r="9" fill="#f3d36b" opacity=".3"/>'],
+    ['birdbath', 'Bird bath', '<ellipse cx="20" cy="15" rx="13" ry="4" fill="#9db9c9"/><rect x="18" y="16" width="4" height="14" fill="#a9a59c"/><ellipse cx="20" cy="31" rx="9" ry="3" fill="#a9a59c"/>'],
+    ['wildflowers', 'Wildflower patch', '<path d="M10 32V18M20 32V12M30 32V20" stroke="#4f9a63" stroke-width="2"/><circle cx="10" cy="16" r="4" fill="#e07a8a"/><circle cx="20" cy="10" r="4" fill="#b98ad8"/><circle cx="30" cy="18" r="4" fill="#e5b04f"/>'],
+    ['fountain', 'Stone fountain', '<ellipse cx="20" cy="30" rx="14" ry="4" fill="#a9a59c"/><rect x="18" y="14" width="4" height="16" fill="#bdb9b0"/><path d="M20 14c-7 0-9 6-9 6M20 14c7 0 9 6 9 6" stroke="#6db4d6" stroke-width="2" fill="none"/>'],
+    ['trellis', 'Rose trellis', '<path d="M8 32V10q12-8 24 0v22" stroke="#8a6a3d" stroke-width="3" fill="none"/><circle cx="12" cy="16" r="3" fill="#e07a8a"/><circle cx="28" cy="14" r="3" fill="#e07a8a"/><circle cx="20" cy="9" r="3" fill="#e07a8a"/>']
+  ];
+  var BLESSINGS = ['May your day be gentle.', 'You are held, today and always.', 'Peace goes with you.', 'Grace upon grace.', 'You are loved just as you are.'];
+  function questState() {
+    var t = today(), pf = (state.prayedFor || {})[t] || [];
+    return { pray: !!streakDates()[t], water: state.watered === t, thanks: pf.length > 0 || state.thanks === t, opened: state.chestDate === t };
+  }
+  function questCard() {
+    var q = questState(), all = q.pray && q.water && q.thanks;
+    function row(ok, txt) { return '<li class="' + (ok ? 'ok' : '') + '"><span class="tick" aria-hidden="true">' + (ok ? '✓' : '') + '</span>' + txt + '</li>'; }
+    var cta = q.opened ? '<p class="small">Today’s chest is open. Come back tomorrow for another.</p>' : all ? '<div class="row center"><button class="btn" id="chest" type="button">Open today’s chest</button></div>' : '';
+    return '<section class="card quest"><h2>Today’s three</h2><ul class="qlist">' + row(q.pray, 'Pray') + row(q.water, 'Water the garden') +
+      row(q.thanks, 'Pray for someone, or ' + (q.thanks ? 'give thanks' : '<button class="linkish" id="thanks" type="button">give thanks</button>')) + '</ul>' + cta +
+      '<p class="muted small">A tiny set, just for fun. Skip any day without a worry.</p></section>';
+  }
+  function treasuresHtml() {
+    var got = state.decor || [];
+    return '<details class="collect"><summary>Garden treasures (' + got.length + ' of ' + DECOR.length + ')</summary><div class="coll">' + DECOR.map(function (d) {
+      var on = got.indexOf(d[0]) >= 0;
+      return '<div class="citem' + (on ? '' : ' locked') + '"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' + d[2] + '</svg><span class="small">' + esc(d[1]) + '</span><span class="muted tiny">' + (on ? 'Found' : 'Open a daily chest to find this') + '</span></div>';
+    }).join('') + '</div></details>';
+  }
   // ---------- garden companion ----------
   var PETS = {
     wren: ['Wren', '<ellipse cx="20" cy="24" rx="11" ry="9" fill="#b9814a"/><circle cx="28" cy="15" r="7" fill="#c99560"/><path d="M34 15l6 2-6 2z" fill="#e5b04f"/><circle cx="30" cy="14" r="1.4" fill="#2b2118"/><path d="M9 22l-7-4 3 8z" fill="#8a5f33"/>'],
@@ -235,8 +279,12 @@
         Object.keys(PETS).map(function (k) { return '<button class="chip petbtn" type="button" data-pk="' + k + '"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">' + PETS[k][1] + '</svg> ' + PETS[k][0] + '</button>'; }).join('') +
         '</div><label for="petname" class="small">Give them a name (optional)</label><input type="text" id="petname" maxlength="16" placeholder="for example, Pip"></div>';
     }
-    var nm = esc(pet.n || PETS[pet.k][0]);
-    return '<div class="pet' + (justPrayed ? ' hop' : '') + '"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true">' + PETS[pet.k][1] + '</svg><p class="small">' + petGreeting(nm) + '</p><button class="linkish" id="petchange" type="button">Change</button></div>';
+    var nm = esc(pet.n || PETS[pet.k][0]), tp = totalPrayers(), st = tp < 7 ? 0 : tp < 21 ? 1 : 2, sz = [44, 56, 68][st], fin = finishedPaths(), acc = '', wear = [];
+    if (fin.indexOf('advent') >= 0) { acc += '<path d="M10 31q10 5 20 0l-1 4q-9 4-18 0z" fill="#c0392b"/>'; wear.push('a scarf'); }
+    if (fin.indexOf('christmas') >= 0) { acc += '<path d="M33 3l1.5 3.5 3.5.5-2.7 2.4.8 3.6-3.1-1.9-3.1 1.9.8-3.6L28 7l3.5-.5z" fill="#f3c24f"/>'; wear.push('a star'); }
+    if (fin.indexOf('easter') >= 0) { acc += '<circle cx="8" cy="9" r="4" fill="#fff"/><circle cx="8" cy="9" r="1.6" fill="#f3d36b"/>'; wear.push('a lily'); }
+    if (fin.indexOf('lent') >= 0) { acc += '<path d="M12 6l3-4 3 3 3-3 3 4v3H12z" fill="#f3c24f"/>'; wear.push('a crown'); }
+    return '<div class="pet' + (justPrayed ? ' hop' : '') + '"><svg viewBox="0 0 40 40" width="' + sz + '" height="' + sz + '" aria-hidden="true">' + PETS[pet.k][1] + acc + '</svg><p class="tiny muted">' + nm + ' the ' + ['hatchling', 'friend', 'guardian'][st] + (wear.length ? ', wearing ' + wear.join(' and ') : '') + '</p>' + '<p class="small">' + petGreeting(nm) + '</p><button class="linkish" id="petchange" type="button">Change</button></div>';
   }
   // ---------- pray alongside a friend ----------
   function friendCard() {
@@ -520,7 +568,7 @@
     return '<section class="card garden-card">' + (justPrayed ? '<span class="plus1" aria-hidden="true">+1</span>' : '') + gardenSvg() + companionHtml() + '<p class="small"><strong>' + stageOf(t) + '</strong> · ' + t + (t === 1 ? ' prayer' : ' prayers') + ' so far</p>' +
       (wd ? '<p class="small">Watered today. ' + esc(encourage()) + '</p>' :
         '<div class="row center"><button class="btn ghost" id="water" type="button">Water the garden</button></div><p class="muted small">A small moment, any time today. No pressure.</p>') +
-      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + goalBar() + collectionHtml() +
+      '<p class="muted small">Your garden only grows. Days you miss never harm it.</p>' + levelBar() + goalBar() + collectionHtml() + treasuresHtml() +
       '<p class="small tl">' + (allNotes().length ? '<a href="#journal">My notes</a> · ' : '') + '<a href="#backup">Back up my progress</a></p></section>';
   }
   // ---------- check-in: how is your heart today? ----------
@@ -733,6 +781,7 @@
       var jp = justPrayed;
       h += '<section class="card amen"><p class="eyebrow">Amen</p><h2>' + (jp.finished ? 'You finished ' + esc(jp.path) + '.' : jp.night ? 'Sleep well.' : 'Thank you for praying.') + '</h2>' +
         '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
+        (lvlUp ? '<p class="levelup">Level ' + lvlUp.n + ': ' + esc(lvlUp.title) + '. Your garden is flourishing.</p>' : '') +
         (jp.pressedRef ? '<p class="pressed-line">Pressed in your book: ' + esc(jp.pressedRef) + '</p>' : '') +
         (jp.tomorrow ? '<p class="teaser">Tomorrow: ' + esc(jp.tomorrow) + (state.anchor ? '. ' + anchorLine(true) : '') + '</p>' : '') +
         '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p>' +
@@ -762,7 +811,7 @@
         '<p class="read">' + msg + '</p><div class="row"><a class="btn ghost" href="#list-' + p.id + '">See all days</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
     }
     var gapN = lastPrayedGap(), wb = (gapN >= 3 && !justPrayed) ? '<section class="card"><p class="eyebrow">Welcome back</p><p class="read">No catching up needed. Begin with today, whenever you are ready.</p></section>' : '';
-    return amenH + wb + groupCard() + h + recapCard() + hero + gardenCard() + checkinCard() + peopleCard() + friendCard() + eveningCard(p);
+    return amenH + wb + groupCard() + h + recapCard() + hero + gardenCard() + questCard() + checkinCard() + peopleCard() + friendCard() + eveningCard(p);
   }
 
   function pathCard(p) {
@@ -1155,7 +1204,7 @@
     if (breathTimer || breathOverlay) endBreath('');
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* no audio */ }
     var hash = (location.hash || '#today').slice(1);
-    if (hash !== 'today') justPrayed = null;
+    if (hash !== 'today') { justPrayed = null; lvlUp = null; }
     if (hash === 'today' && !state.welcomed && totalPrayers() === 0) { hash = 'welcome'; history.replaceState(null, '', '#welcome'); }
     var html, active = 'today', m;
     if ((m = new RegExp('^(' + PATHRE + ')-(\\d+)$').exec(hash))) { html = viewDay(m[1], +m[2]); active = 'paths'; }
@@ -1222,7 +1271,7 @@
       on('breathe', 'click', function () { startBreath(d && d.pause); });
       on('complete', 'click', function (e) {
         if (!isDone(p, n)) {
-          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([20, 40, 20]); surprise();
+          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([20, 40, 20]); surprise(); addXp(10);
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
           var dd = getDay(p, n), nx = p.days[n];
@@ -1313,7 +1362,7 @@
     on('pprayed', 'click', function (e) {
       var id = e.currentTarget.getAttribute('data-pid'), who = (state.people || []).filter(function (x) { return x.id === id; })[0];
       state.prayedFor = state.prayedFor || {}; var a = state.prayedFor[today()] = state.prayedFor[today()] || [];
-      if (a.indexOf(id) < 0) a.push(id);
+      if (a.indexOf(id) < 0) { a.push(id); addXp(2); }
       save(); toast(who ? 'Thank you for holding ' + who.name + ' in prayer' : 'Thank you for praying'); route();
     });
     document.querySelectorAll('[data-pans]').forEach(function (b) {
@@ -1333,7 +1382,7 @@
     on('water', 'click', function (e) {
       if (state.watered === today()) return;
       var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 8); chime(700); buzz([10, 30, 10]);
-      state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; save();
+      state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; addXp(3); save();
       toast(encourage()); route();
     });
     if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); sparkle(true); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
@@ -1362,6 +1411,17 @@
       save();
       toast(state.testMode ? 'Test mode on' : 'Test mode off');
       route();
+    });
+    on('thanks', 'click', function () { state.thanks = today(); addXp(2); save(); toast('Thank you. That is a lovely thing to do.'); sparkle(false); buzz(10); route(); });
+    on('chest', 'click', function (e) {
+      if (state.chestDate === today()) return;
+      state.chestDate = today(); state.decor = state.decor || [];
+      var next = DECOR.filter(function (d) { return state.decor.indexOf(d[0]) < 0; })[0], msg;
+      if (next) { state.decor.push(next[0]); msg = 'You found a ' + next[1].toLowerCase() + ' for your garden.'; }
+      else msg = BLESSINGS[(state.xp || 0) % BLESSINGS.length];
+      addXp(5); save();
+      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 26); sparkle(true); buzz([15, 30, 15, 30, 15]);
+      toast(msg); route();
     });
     on('invite', 'click', function () { shareText('I am praying a little each day with Seedtime. Want to walk with me?'); });
     on('pfy', 'click', function () { shareText('Praying for you today.'); });

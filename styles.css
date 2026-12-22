@@ -271,3 +271,9 @@ select { width: 100%; }
 .petbtn { display: inline-flex; align-items: center; gap: 6px; }
 .linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; font-size: 0.8rem; cursor: pointer; min-height: 32px; }
 @media (prefers-reduced-motion: reduce) { .pet.hop svg { animation: none; } .bar span { transition: none; } }
+
+.qlist { list-style: none; padding: 0; margin: 8px 0; }
+.qlist li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.qlist .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex: none; transition: background .25s, border-color .25s; }
+.qlist li.ok .tick { background: var(--accent); border-color: var(--accent); }
+.levelup { margin: 6px 0; font-weight: 700; color: var(--accent); animation: pressIn .8s ease; }
