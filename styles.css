@@ -251,3 +251,12 @@ select { width: 100%; }
 .celebrate svg.garden { animation: gardenGrow .9s ease; transform-origin: 50% 90%; }
 @keyframes gardenGrow { 0% { transform: scale(0.97); } 50% { transform: scale(1.035); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tap, #complete.ready, .plus1, .celebrate .streak .num, .celebrate svg.garden { animation: none; } .plus1 { opacity: 1; position: static; } }
+
+.teaser { margin: 6px 0; font-weight: 600; }
+.pressed-line { margin: 6px 0; font-size: 0.9rem; color: var(--accent); animation: pressIn .8s ease; }
+@keyframes pressIn { from { opacity: 0; transform: translateY(6px) rotate(-1deg); } to { opacity: 1; transform: none; } }
+.anchor { color: var(--muted); margin: 4px 0 8px; }
+.plist { list-style: none; padding: 0; margin: 8px 0; }
+.plist li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.chip.on { background: var(--accent); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pressed-line { animation: none; } }

@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -284,8 +284,11 @@
     ns.forEach(function (f, i) { chime(f, i * 0.07); });
   }
   var VISITORS = ['A butterfly stopped by your garden.', 'A little bird sang in your garden.', 'A gentle rain is falling on your garden.', 'A firefly is glowing in your garden.', 'A rabbit peeked out in your garden.'];
+  var ANCHORS = ['my morning coffee', 'I clock in', 'lunch', 'I get home', 'I brush my teeth', 'I get in bed'];
+  function anchorLine(tomorrow) { return state.anchor ? (tomorrow ? 'Tomorrow, after ' : 'After ') + esc(state.anchor) + ', a quiet minute.' : ''; }
   function surprise() {
     var n = (state.waterCount || 0); ORDER.forEach(function (id) { if (PATHS[id]) n += doneCount(PATHS[id]); });
+    if ((n * 13 + 5) % 11 === 0) { state.gold = (state.gold || 0) + 1; save(); setTimeout(function () { toast('A golden visitor stopped by. That one is rare.'); sparkle(true); buzz([15, 30, 15, 30, 15]); burst(window.innerWidth / 2, 200, 30); }, 1500); return; }
     if ((n * 7 + 3) % 3 !== 0) return;
     setTimeout(function () { toast(VISITORS[n % VISITORS.length]); chime(1175, 0); chime(1568, 0.09); buzz(12); }, 1500);
   }
@@ -347,6 +350,10 @@
     eastertide: ['Dove', '<path d="M6 22c6-2 9-6 11-11 2 4 5 6 10 7-3 1-4 3-4 6 4-1 7-3 9-6-1 7-6 12-14 12-6 0-10-3-12-8z" fill="#ffffff" stroke="#9fb4c6"/><circle cx="26" cy="15" r="1" fill="#17283a"/>'],
     night: ['Night lantern', '<rect x="13" y="12" width="14" height="20" rx="3" fill="#1d2b45"/><rect x="16" y="15" width="8" height="14" rx="2" fill="#ffe27a"/><path d="M15 12c0-5 10-5 10 0" stroke="#8a6b4a" stroke-width="2" fill="none"/>']
   };
+  function pressedHtml() {
+    var pr = state.pressed || [];
+    return '<details class="collect pressedbook"><summary>My pressed verses (' + pr.length + ')</summary>' + (pr.length ? '<ul class="plist">' + pr.slice().reverse().map(function (x) { return '<li><span>' + esc(x.r) + '</span><span class="muted tiny">' + esc(x.d) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Each day you pray, its verse is pressed here like a flower. Your first one is waiting.</p>') + '<p class="muted small">Nothing here is ever taken away.</p></details>';
+  }
   function collectionHtml() {
     var ids = Object.keys(COLLECT).filter(function (id) { return PATHS[id] && !hidden(PATHS[id]); });
     var fin = finishedPaths(), got = ids.filter(function (id) { return fin.indexOf(id) >= 0; }).length;
@@ -354,7 +361,7 @@
       var on = fin.indexOf(id) >= 0, c = COLLECT[id];
       return '<div class="citem' + (on ? '' : ' locked') + '"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">' + c[1] + '</svg><span class="small">' + esc(c[0]) + '</span>' +
         '<span class="muted tiny">' + (on ? 'Found' : 'Finish ' + esc(PATHS[id].name) + ' to find this') + '</span></div>';
-    }).join('') + '</div><p class="muted small">Nothing here is ever taken away.</p></details>';
+    }).join('') + '</div>' + (state.gold ? '<p class="small">Golden visitors: ' + state.gold + '</p>' : '') + '<p class="muted small">Nothing here is ever taken away.</p></details>' + pressedHtml();
   }
   function dateOfDay(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
   function recapInfo() {
@@ -655,6 +662,8 @@
       var jp = justPrayed;
       h += '<section class="card amen"><p class="eyebrow">Amen</p><h2>' + (jp.finished ? 'You finished ' + esc(jp.path) + '.' : jp.night ? 'Sleep well.' : 'Thank you for praying.') + '</h2>' +
         '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
+        (jp.pressedRef ? '<p class="pressed-line">Pressed in your book: ' + esc(jp.pressedRef) + '</p>' : '') +
+        (jp.tomorrow ? '<p class="teaser">Tomorrow: ' + esc(jp.tomorrow) + (state.anchor ? '. ' + anchorLine(true) : '') + '</p>' : '') +
         '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p>' +
         (jp.milestone ? '<div class="milestone"><h3>' + esc(jp.milestone.title) + '</h3><p class="read">' + esc(jp.milestone.msg) + '</p><button class="btn ghost" id="msshare" type="button">Share this</button></div>' : '') + '</section>';
     }
@@ -669,7 +678,7 @@
     } else if (nd !== null) {
       var d = getDay(p, nd);
       h += '<section class="card"><p class="eyebrow">' + (p.dated ? niceDate(d.date) + ' · ' : '') + 'Day ' + d.day + ' · about 5 minutes</p><h1>' + esc(d.title) + '</h1>' +
-        '<p class="muted">' + esc(d.ref) + '</p>' +
+        '<p class="muted">' + esc(d.ref) + '</p>' + (state.anchor ? '<p class="anchor small">' + anchorLine(false) + '</p>' : '') +
         '<div class="row"><a class="btn" href="#' + p.id + '-' + d.day + '">Begin today’s prayer</a></div></section>';
     } else {
       // dated path with nothing open right now
@@ -808,6 +817,7 @@
       '<div class="row"><button class="btn" id="rsave" type="button">Save time</button></div>' +
       '<label for="rtime2">Evening reminder (optional)</label><input type="time" id="rtime2" value="' + esc(state.reminder2) + '">' +
       '<p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Nothing saved yet.') + (state.reminder2 ? ' · Evening: ' + esc(state.reminder2) : '') + '</p>' + note + '</section>' +
+      '<section class="card"><h2>My cue</h2><p class="read">Attach prayer to something you already do. Pick one, or write your own.</p><div class="chips" id="achips">' + ANCHORS.map(function (a) { return '<button class="chip' + (state.anchor === a ? ' on' : '') + '" type="button" data-an="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div><label for="anchor">Or your own</label><input type="text" id="anchor" maxlength="40" placeholder="for example, I pour my tea" value="' + esc(state.anchor) + '"><p class="muted small">You will see it as a gentle line, like “After my morning coffee, a quiet minute.” Clear the box to remove it.</p></section>' +
       '<section class="card"><h2>Feel and sound</h2><p class="read">Small touches that make each moment feel good. Turn any of them off.</p>' +
       '<label class="check"><input type="checkbox" id="haptics"' + (state.haptics !== false ? ' checked' : '') + '> Gentle vibration on taps (where your phone allows it)</label>' +
       '<label class="check"><input type="checkbox" id="sounds"' + (state.sounds ? ' checked' : '') + '> Soft chimes</label></section>' +
@@ -1143,7 +1153,10 @@
           var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([20, 40, 20]); surprise();
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
-          justPrayed = { night: p.id === 'night', path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
+          var dd = getDay(p, n), nx = p.days[n];
+          state.pressed = state.pressed || [];
+          if (dd && dd.ref && !state.pressed.some(function (x) { return x.r === dd.ref; })) state.pressed.push({ r: dd.ref, d: today() });
+          justPrayed = { pressedRef: dd && dd.ref, tomorrow: nx ? nx.title : '', night: p.id === 'night', path: p.name, finished: allDone(p), stage: stageOf(totalPrayers()), stageUp: stageOf(totalPrayers()) !== before };
           var tot = totalPrayers(), ms = null; state.milestones = state.milestones || [];
           MILESTONES.forEach(function (m) { if (tot >= m[0] && state.milestones.indexOf(m[0]) < 0) { state.milestones.push(m[0]); ms = m; } });
           justPrayed.milestone = ms ? { n: ms[0], title: ms[1], msg: ms[2] } : null;
@@ -1278,6 +1291,8 @@
       toast(state.testMode ? 'Test mode on' : 'Test mode off');
       route();
     });
+    on('anchor', 'input', function (e) { state.anchor = e.target.value.slice(0, 40); save(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-an]'), function (b) { b.addEventListener('click', function () { state.anchor = b.getAttribute('data-an'); save(); var a = document.getElementById('anchor'); if (a) a.value = state.anchor; toast('Saved: after ' + state.anchor); }); });
     on('haptics', 'change', function (e) { state.haptics = e.target.checked; save(); buzz(15); });
     on('sounds', 'change', function (e) { state.sounds = e.target.checked; save(); chime(660); });
     on('nighton', 'change', function (e) { state.nightOn = e.target.checked; save(); toast(state.nightOn ? 'Night Prayer will be offered' : 'Night Prayer is off'); });
