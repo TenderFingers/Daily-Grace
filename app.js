@@ -212,6 +212,30 @@
     var pct = Math.round(Math.min(1, pick.frac) * 100);
     return '<div class="goal"><div class="small"><strong>' + pick.left + (pick.left === 1 ? ' more' : ' more') + '</strong> to ' + (pick.lbl2 === 'prayers' ? 'reach “' : 'find the ') + esc(pick.label) + (pick.lbl2 === 'prayers' ? '”' : '') + '</div><div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div></div>';
   }
+  // ---------- the quiet "Amen" moment after a prayer ----------
+  function showAmen(jp) {
+    var old = document.getElementById('amenfx'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var L = [['Amen.', 'big'], [jp.finished ? 'You finished ' + jp.path + '.' : jp.night ? 'Sleep well.' : 'Thank you for praying.', ''],
+      [(jp.finished ? 'A new flower joins your garden.' : 'Your garden grew a little.') + (jp.stageUp ? ' It is now ' + jp.stage.toLowerCase() + '.' : ''), '']];
+    if (lvlUp) L.push(['Level ' + lvlUp.n + ': ' + lvlUp.title + '.', '']);
+    if (jp.milestone) L.push([jp.milestone.title + '. ' + jp.milestone.msg, '']);
+    if (jp.pressedRef) L.push(['Pressed in your book: ' + jp.pressedRef, 'small']);
+    if (jp.tomorrow) L.push(['Tomorrow: ' + jp.tomorrow + (state.anchor ? '. Tomorrow, after ' + state.anchor + ', a quiet minute.' : ''), 'small']);
+    L.push(['God’s love for you never depended on any of it.', 'small']);
+    var calm = reducedMotion(), D = 2200;
+    var box = document.createElement('div'); box.id = 'amenfx'; box.className = 'amenfx' + (calm ? ' calm' : ''); box.setAttribute('role', 'status');
+    L.forEach(function (l, i) {
+      var p = document.createElement('p'); p.className = l[1]; p.textContent = l[0];
+      if (!calm) p.style.animationDelay = (0.5 + i * D / 1000).toFixed(2) + 's';
+      box.appendChild(p);
+    });
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn amenbtn'; btn.textContent = 'Skip'; box.appendChild(btn);
+    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
+    box.addEventListener('click', close);
+    document.body.appendChild(box);
+    if (calm) btn.textContent = 'Continue'; else setTimeout(function () { btn.textContent = 'Continue'; }, 500 + L.length * D);
+    btn.focus();
+  }
   // ---------- levels, quests and treasures ----------
   var LEVELS = [[0, 'Seedling'], [20, 'Sprout'], [60, 'Gardener'], [120, 'Tender of Souls'], [200, 'Steward'], [320, 'Keeper of the Garden'], [480, 'Faithful Friend'], [700, 'Old Oak'], [1000, 'Evergreen']];
   function xpNow() { return state.xp != null ? state.xp : totalPrayers() * 10; }
@@ -1294,6 +1318,7 @@
         }
         location.hash = '#today';
         route();
+        if (justPrayed) showAmen(justPrayed);
       });
       on('shareverse', 'click', function () {
         var box = document.getElementById('vpanel'), rows = p.scripture[n] || [];
