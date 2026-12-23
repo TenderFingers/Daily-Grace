@@ -240,7 +240,7 @@
   var LEVELS = [[0, 'Seedling'], [20, 'Sprout'], [60, 'Gardener'], [120, 'Tender of Souls'], [200, 'Steward'], [320, 'Keeper of the Garden'], [480, 'Faithful Friend'], [700, 'Old Oak'], [1000, 'Evergreen']];
   function xpNow() { return state.xp != null ? state.xp : totalPrayers() * 10; }
   function levelOf(x) { var l = 0; LEVELS.forEach(function (v, i) { if (x >= v[0]) l = i; }); return l; }
-  var lvlUp = null, placing = null;
+  var lvlUp = null, placing = null, rainNow = false;
   var SLOTS = { bench: [52, 142], lantern: [250, 140], birdbath: [96, 146], wildflowers: [214, 146], fountain: [30, 138], trellis: [272, 142] };
   function addXp(n) {
     if (state.xp == null) state.xp = totalPrayers() * 10;
@@ -589,7 +589,7 @@
       var pl = (state.placed || {})[d[0]];
       if (pl) g += '<g class="deco" transform="translate(' + (pl.x - 18) + ' ' + (pl.y - 34) + ') scale(0.9)">' + d[2] + '</g>';
     });
-    if (state.watered === today()) {
+    if (rainNow) {
       g += '<g class="drops" aria-hidden="true">' + [[118, 14], [150, 8], [182, 16], [134, 26], [166, 28]].map(function (q, k) { return '<path class="dr" style="animation-delay:' + (k * 0.4).toFixed(1) + 's" d="M' + q[0] + ' ' + q[1] + ' q4 6 0 10 q-4 -4 0 -10z" fill="#5fb0d9"/>'; }).join('') + '</g>';
     }
     return '<svg class="garden' + (placing ? ' placing' : '') + (eve ? ' eve' : '') + (state.watered === today() ? ' wet' : '') + '" viewBox="0 0 300 156" role="img" aria-label="Your prayer garden at ' + (eve ? 'night, with a moon and fireflies' : 'day') + ': ' + stageOf(t).toLowerCase() + ', ' + t + ' prayers so far">' + g + '</svg>';
@@ -1415,7 +1415,7 @@
       if (state.watered === today()) return;
       var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 8); chime(700); buzz([10, 30, 10]);
       state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; addXp(3); save();
-      toast(encourage()); route();
+      toast(encourage()); rainNow = true; route(); rainNow = false;
     });
     if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); sparkle(true); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
     on('recapok', 'click', function () { var r = recapInfo(); if (r) { state.recapSeen = r.key; save(); } route(); });
