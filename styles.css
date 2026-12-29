@@ -222,7 +222,7 @@ select { width: 100%; }
 .citem.locked span.small { color: var(--muted); }
 .prow { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .prow:first-of-type { border-top: 0; }
-.milestone { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--glow-soft); color: #17283a; }
+.milestone { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--glow-soft); color: var(--ink); }
 .milestone h3 { margin: 0 0 4px; font-family: var(--font-read); }
 .recap { border-color: var(--glow); }
 .dr { opacity: 0; animation: drp 2.2s ease-in 3 both; }
@@ -253,7 +253,7 @@ select { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .tap, #complete.ready, .plus1, .celebrate .streak .num, .celebrate svg.garden { animation: none; } .plus1 { opacity: 1; position: static; } }
 
 .teaser { margin: 6px 0; font-weight: 600; }
-.pressed-line { margin: 6px 0; font-size: 0.9rem; color: var(--accent); animation: pressIn .8s ease; }
+.pressed-line { margin: 6px 0; font-size: 0.95rem; font-weight: 600; color: var(--ink); animation: pressIn .8s ease; }
 @keyframes pressIn { from { opacity: 0; transform: translateY(6px) rotate(-1deg); } to { opacity: 1; transform: none; } }
 .anchor { color: var(--muted); margin: 4px 0 8px; }
 .plist { list-style: none; padding: 0; margin: 8px 0; }
@@ -276,7 +276,7 @@ select { width: 100%; }
 .qlist li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .qlist .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex: none; transition: background .25s, border-color .25s; }
 .qlist li.ok .tick { background: var(--accent); border-color: var(--accent); }
-.levelup { margin: 6px 0; font-weight: 700; color: var(--accent); animation: pressIn .8s ease; }
+.levelup { margin: 6px 0; font-weight: 700; color: var(--ink); animation: pressIn .8s ease; }
 
 svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outline-offset: 2px; }
 .center-t { text-align: center; }
@@ -305,3 +305,6 @@ svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outli
 .amenfx label.small { color: #6b4300; }
 .amenfx .welskip { position: absolute; top: 14px; right: 16px; color: #6b4300; }
 .amenfx .btn { background: #8a5a00; color: #fff; border-color: #8a5a00; }
+.amen .muted { color: var(--ink); opacity: 0.85; }
+.milestone .btn.ghost { border-color: var(--muted); color: var(--ink); }
+.amen .eyebrow { color: var(--ink); opacity: 0.8; }
