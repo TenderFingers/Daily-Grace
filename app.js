@@ -221,7 +221,7 @@
     if (jp.milestone) L.push([jp.milestone.title + '. ' + jp.milestone.msg, '']);
     if (jp.pressedRef) L.push(['Pressed in your book: ' + jp.pressedRef, 'small']);
     if (jp.tomorrow) L.push(['Tomorrow: ' + jp.tomorrow + (state.anchor ? '. Tomorrow, after ' + state.anchor + ', a quiet minute.' : ''), 'small']);
-    L.push(['God’s love for you never depended on any of it.', 'small']);
+    L.push(['God is good.', 'small']);
     var calm = reducedMotion(), D = 2200;
     var box = document.createElement('div'); box.id = 'amenfx'; box.className = 'amenfx' + (calm ? ' calm' : ''); box.setAttribute('role', 'status');
     L.forEach(function (l, i) {
@@ -235,6 +235,72 @@
     document.body.appendChild(box);
     if (calm) btn.textContent = 'Continue'; else setTimeout(function () { btn.textContent = 'Continue'; }, 500 + L.length * D);
     btn.focus();
+  }
+  // ---------- first-run welcome, one quiet screen at a time ----------
+  function showWelcomeFlow() {
+    var old = document.getElementById('welcomefx'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var calm = reducedMotion(), D = 2200, step = 0, box = document.createElement('div');
+    box.id = 'welcomefx'; box.className = 'amenfx wel' + (calm ? ' calm' : ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Welcome to Seedtime');
+    var steps = ['intro', 'goal', 'reminder'];
+    if (!standalone()) steps.push('home');
+    steps.push('final');
+    function line(t, cls, i) { var p = document.createElement('p'); p.className = cls || ''; p.textContent = t; if (!calm) p.style.animationDelay = (0.4 + i * D / 1000).toFixed(2) + 's'; return p; }
+    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
+    function next() { step++; render(); }
+    function ctl(html, n) { var d = document.createElement('div'); d.className = 'wctl'; if (!calm) d.style.animationDelay = (0.4 + n * D / 1000).toFixed(2) + 's'; d.innerHTML = html; return d; }
+    function render() {
+      box.innerHTML = ''; box.classList.remove('fast');
+      var k = steps[step], n = 0, skip = document.createElement('button'); skip.type = 'button'; skip.className = 'linkish welskip'; skip.textContent = 'Skip intro'; skip.addEventListener('click', close); box.appendChild(skip);
+      function L(t, c) { box.appendChild(line(t, c, n++)); }
+      if (k === 'intro') {
+        L('Welcome to Seedtime.', 'big'); L('A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.'); L('Start small. Five minutes is plenty, and missing a day never costs you anything here.', 'small');
+        box.appendChild(ctl('<button class="btn" id="wnext" type="button">Continue</button>', n));
+      } else if (k === 'goal') {
+        L('What would help you most?', 'big');
+        box.appendChild(ctl('<div class="chips">' + GOALS.map(function (g) { return '<button class="chip' + (state.goal === g.k ? ' on' : '') + '" type="button" data-wg="' + g.k + '">' + esc(g.label) + '</button>'; }).join('') + '</div>', n++));
+        var m = line(state.goal ? 'Got it. We will start you on ' + PATHS[state.path].name + '.' : 'Pick one and we will choose where to begin. You can change this any time.', 'small', n++); m.id = 'wmsg'; box.appendChild(m);
+        box.appendChild(ctl('<button class="btn" id="wnext" type="button">Continue</button>', n));
+      } else if (k === 'reminder') {
+        L('A daily reminder.', 'big'); L('Pick the time that suits you, or choose one of these. It is optional.');
+        box.appendChild(ctl('<div class="chips"><button class="chip" type="button" data-wrt="07:00">Morning</button><button class="chip" type="button" data-wrt="12:00">Midday</button><button class="chip" type="button" data-wrt="20:00">Evening</button><button class="chip" type="button" data-wrt="21:30">Before bed</button></div><label for="wtime" class="small">Or pick a time</label><input type="time" id="wtime" value="' + esc(state.reminder) + '">', n++));
+        var rs = line(state.reminder ? 'Saved: ' + state.reminder : '', 'small', n++); rs.id = 'wrs'; box.appendChild(rs);
+        box.appendChild(ctl('<button class="btn" id="wnext" type="button">' + (state.reminder ? 'Continue' : 'Skip for now') + '</button>', n));
+      } else if (k === 'home') {
+        L('Add it to your Home Screen.', 'big'); L('Then it opens like an app, and reminders can reach you.'); L('iPhone: tap the Share button, then Add to Home Screen.', 'small'); L('Android: open the browser menu, then Install app or Add to Home screen.', 'small');
+        box.appendChild(ctl('<button class="btn" id="wnext" type="button">Continue</button>', n));
+      } else {
+        L('Whenever you are ready.', 'big'); L('Your first prayer is waiting.');
+        box.appendChild(ctl('<button class="btn" id="wbegin" type="button">Begin my first prayer</button>', n));
+      }
+      box.querySelectorAll('[data-wg]').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var kk = b.getAttribute('data-wg'), g = GOALS.filter(function (x) { return x.k === kk; })[0];
+          state.goal = kk; state.path = g.p === '*season' ? seasonPath() : g.p; if (kk === 'night') state.nightOn = true; save();
+          box.querySelectorAll('[data-wg]').forEach(function (c) { c.classList.toggle('on', c === b); });
+          var mm = document.getElementById('wmsg'); if (mm) { mm.textContent = 'Got it. We will start you on ' + PATHS[state.path].name + '.'; mm.style.animation = 'none'; mm.style.opacity = '1'; }
+          buzz(8);
+        });
+      });
+      function saveTime(v) {
+        state.reminder = v; save();
+        if (state.pushOn && pushSupported() && state.reminder) syncPush().catch(function () { /* ignore */ });
+        var r = document.getElementById('wrs'); if (r) { r.textContent = 'Saved: ' + v; r.style.animation = 'none'; r.style.opacity = '1'; }
+        var nb = document.getElementById('wnext'); if (nb) nb.textContent = 'Continue';
+      }
+      box.querySelectorAll('[data-wrt]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var t = document.getElementById('wtime'); if (t) t.value = b.getAttribute('data-wrt'); saveTime(b.getAttribute('data-wrt')); box.querySelectorAll('[data-wrt]').forEach(function (c) { c.classList.toggle('on', c === b); }); }); });
+      var wt = document.getElementById('wtime'); if (wt) wt.addEventListener('change', function () { if (wt.value) saveTime(wt.value); });
+      var wn = document.getElementById('wnext'); if (wn) wn.addEventListener('click', function (e) { e.stopPropagation(); next(); });
+      var wb = document.getElementById('wbegin'); if (wb) wb.addEventListener('click', function (e) {
+        e.stopPropagation(); close();
+        var bp = PATHS[state.path], bn = bp ? nextOpen(bp) : null;
+        location.hash = (bn !== null && bp && hasAccess(bp)) ? '#' + bp.id + '-' + bn : '#today'; route();
+      });
+      // tapping the words skips ahead to show everything at once
+      box.addEventListener('click', function (e) { if (!e.target.closest('button, input, label, .chips')) box.classList.add('fast'); }, { once: true });
+    }
+    document.body.appendChild(box);
+    render();
   }
   // ---------- levels, quests and treasures ----------
   var LEVELS = [[0, 'Seedling'], [20, 'Sprout'], [60, 'Gardener'], [120, 'Tender of Souls'], [200, 'Steward'], [320, 'Keeper of the Garden'], [480, 'Faithful Friend'], [700, 'Old Oak'], [1000, 'Evergreen']];
@@ -663,7 +729,9 @@
   function standalone() {
     try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; }
   }
+  var welcomeFirst = false;
   function viewWelcome() {
+    welcomeFirst = !state.welcomed;
     state.welcomed = true; save();
     var h = '<h1>Welcome to Seedtime</h1><section class="card"><p class="read">A few quiet minutes with Scripture and prayer each day. Your progress and notes stay on your phone.</p><p class="muted small">Start small. Five minutes is plenty, and missing a day never costs you anything here.</p></section>' +
       '<section class="card"><h2>What would help you most?</h2><div class="chips">' + GOALS.map(function (g) {
@@ -815,7 +883,7 @@
         (lvlUp ? '<p class="levelup">Level ' + lvlUp.n + ': ' + esc(lvlUp.title) + '. Your garden is flourishing.</p>' : '') +
         (jp.pressedRef ? '<p class="pressed-line">Pressed in your book: ' + esc(jp.pressedRef) + '</p>' : '') +
         (jp.tomorrow ? '<p class="teaser">Tomorrow: ' + esc(jp.tomorrow) + (state.anchor ? '. ' + anchorLine(true) : '') + '</p>' : '') +
-        '<p class="muted small">It grows because you showed up. God’s love for you never depended on it.</p>' +
+        '<p class="muted small">It grows because you showed up. Grace upon grace.</p>' +
         (jp.milestone ? '<div class="milestone"><h3>' + esc(jp.milestone.title) + '</h3><p class="read">' + esc(jp.milestone.msg) + '</p><button class="btn ghost" id="msshare" type="button">Share this</button></div>' : '') + '</section>';
     }
     var amenH = h; h = '';
@@ -1417,6 +1485,7 @@
       state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; addXp(3); save();
       toast(encourage()); rainNow = true; route(); rainNow = false;
     });
+    if (hash === 'welcome' && welcomeFirst) { welcomeFirst = false; showWelcomeFlow(); }
     if (hash === 'today' && justPrayed) { var appEl = document.getElementById('app'); if (appEl) appEl.classList.add('celebrate'); if (justPrayed.milestone) { burst(window.innerWidth / 2, 160, 26); sparkle(true); } } else { var ap2 = document.getElementById('app'); if (ap2) ap2.classList.remove('celebrate'); }
     on('recapok', 'click', function () { var r = recapInfo(); if (r) { state.recapSeen = r.key; save(); } route(); });
     on('msshare', 'click', function () { if (justPrayed && justPrayed.milestone) shareMilestone(justPrayed.milestone); });
