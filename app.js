@@ -853,8 +853,14 @@
     g.addColorStop(0, '#f6e8c9'); g.addColorStop(1, '#dce9f2'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = 'rgba(201,138,27,0.18)'; x.beginPath(); x.arc(W / 2, 430, 260, 0, Math.PI * 2); x.fill();
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    x.fillStyle = '#c98a1b'; x.font = '500 300px Georgia, "Times New Roman", serif'; x.fillText(String(m.n), W / 2, 520);
-    x.fillStyle = '#17283a'; x.font = '500 64px Georgia, serif'; x.fillText(m.n === 1 ? 'prayer' : 'prayers', W / 2, 620);
+    // centre the number and its label as one block inside the circle, using the real ink size of each
+    var numTxt = String(m.n), wordTxt = m.n === 1 ? 'prayer' : 'prayers', CX = W / 2, CY = 430, GAP = 44;
+    x.font = '500 300px Georgia, "Times New Roman", serif'; var nm = x.measureText(numTxt);
+    x.font = '500 64px Georgia, serif'; var wm = x.measureText(wordTxt);
+    var A1 = nm.actualBoundingBoxAscent, D1 = nm.actualBoundingBoxDescent, A2 = wm.actualBoundingBoxAscent;
+    var y1 = CY - (D1 + GAP + A2 - A1) / 2, y2 = y1 + D1 + GAP + A2;
+    x.fillStyle = '#c98a1b'; x.font = '500 300px Georgia, "Times New Roman", serif'; x.fillText(numTxt, CX - (nm.actualBoundingBoxRight - nm.actualBoundingBoxLeft) / 2, y1);
+    x.fillStyle = '#17283a'; x.font = '500 64px Georgia, serif'; x.fillText(wordTxt, CX - (wm.actualBoundingBoxRight - wm.actualBoundingBoxLeft) / 2, y2);
     x.font = '500 54px Georgia, serif';
     var lines = wrapLines(x, m.msg, W - 240); lines.forEach(function (l, i) { x.fillText(l, W / 2, 800 + i * 78); });
     x.font = '500 34px Georgia, serif'; x.fillStyle = '#5b6b7b'; x.fillText('Seedtime', W / 2, H - 90);
