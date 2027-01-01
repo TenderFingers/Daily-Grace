@@ -317,3 +317,8 @@ svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outli
 .amenfx.tap:focus { outline: none; }
 
 .amenfx.tap p.verse { font-size: 1.5rem; font-style: italic; line-height: 1.5; }
+
+.wkrow { display: flex; justify-content: space-between; gap: 4px; margin: 10px 0; }
+.wk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.wkd { width: 26px; height: 26px; border-radius: 50%; background: var(--line); display: block; }
+.wk .tiny { font-size: 0.66rem; text-align: center; overflow-wrap: anywhere; line-height: 1.1; }

@@ -702,6 +702,22 @@
     L.push(['Your prayer is waiting whenever you are ready.', 'small']);
     showQuiet(L);
   }
+  var MOOD_COLOR = { grateful: '#e5b04f', joyful: '#f3c24f', anxious: '#7aa7c9', tired: '#a99bc4', grieving: '#8796a8', lonely: '#7f8fb8', restless: '#c9a37a', weighed: '#8c8fa0', waiting: '#9bbd9b', sleepless: '#6f7fa8' };
+  function weekCard() {
+    var log = state.moodLog || [];
+    if (!log.length) return '';
+    var byDay = {}; log.forEach(function (e) { byDay[e.d] = e.k; });
+    var t = dayNum(today()), names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], cells = '', n = 0;
+    for (var i = 6; i >= 0; i--) {
+      var key = dateOfDay(t - i), k = byDay[key], lbl = null;
+      MOODS.forEach(function (m) { if (m.k === k) lbl = m.label; });
+      if (k) n++;
+      cells += '<div class="wk"><span class="wkd" role="img" aria-label="' + names[(t - i + 4) % 7] + ': ' + (lbl ? esc(lbl) : 'no check-in') + '" style="' + (k ? 'background:' + (MOOD_COLOR[k] || '#ccc') : '') + '"></span><span class="tiny muted">' + names[(t - i + 4) % 7] + '</span>' + (lbl ? '<span class="tiny">' + esc(lbl) + '</span>' : '<span class="tiny muted">&nbsp;</span>') + '</div>';
+    }
+    return '<section class="card week"><p class="eyebrow">Your heart this week</p><div class="wkrow">' + cells + '</div>' +
+      '<p class="muted small">' + (n ? 'You checked in ' + n + (n === 1 ? ' time' : ' times') + ' this week. Every feeling is welcome here.' : 'No check-ins this week. Whenever you like.') + ' This stays on your phone.</p>' +
+      '<button class="linkish" id="moodclear" type="button">Clear my mood history</button></section>';
+  }
   function checkinCard() {
     var cur = state.mood && state.mood.date === today() ? state.mood.k : null, m = null;
     MOODS.forEach(function (x) { if (x.k === cur) m = x; });
@@ -942,7 +958,7 @@
         '<p class="read">' + msg + '</p><div class="row"><a class="btn ghost" href="#list-' + p.id + '">See all days</a><a class="btn ghost" href="#paths">Choose a path</a></div></section>';
     }
     var gapN = lastPrayedGap(), wb = (gapN >= 3 && !justPrayed) ? '<section class="card"><p class="eyebrow">Welcome back</p><p class="read">No catching up needed. Begin with today, whenever you are ready.</p></section>' : '';
-    return amenH + wb + groupCard() + h + recapCard() + hero + gardenCard() + questCard() + checkinCard() + peopleCard() + friendCard() + eveningCard(p);
+    return amenH + wb + groupCard() + h + recapCard() + hero + gardenCard() + questCard() + checkinCard() + weekCard() + peopleCard() + friendCard() + eveningCard(p);
   }
 
   function pathCard(p) {
@@ -1556,6 +1572,11 @@
       var r = gsv.getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 300), y = Math.round((e.clientY - r.top) / r.height * 156);
       x = Math.max(16, Math.min(284, x)); y = Math.max(70, Math.min(150, y));
       state.placed = state.placed || {}; state.placed[placing] = { x: x, y: y }; placing = null; save(); sparkle(false); buzz(10); toast('Placed'); route();
+    });
+    on('moodclear', 'click', function (e) {
+      var b = e.currentTarget;
+      if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to clear it for good'; setTimeout(function () { if (b.parentNode) { b.setAttribute('data-sure', '0'); b.textContent = 'Clear my mood history'; } }, 4000); return; }
+      state.moodLog = []; state.mood = null; save(); toast('Mood history cleared'); route();
     });
     on('thanks', 'click', function () { state.thanks = today(); addXp(2); save(); toast('Thank you. That is a lovely thing to do.'); sparkle(false); buzz(10); route(); });
     on('chest', 'click', function (e) {
