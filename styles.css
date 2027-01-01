@@ -321,4 +321,10 @@ svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outli
 .wkrow { display: flex; justify-content: space-between; gap: 4px; margin: 10px 0; }
 .wk { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .wkd { width: 26px; height: 26px; border-radius: 50%; background: var(--line); display: block; }
-.wk .tiny { font-size: 0.66rem; text-align: center; overflow-wrap: anywhere; line-height: 1.1; }
+.wk .tiny { font-size: 0.66rem; text-align: center; overflow-wrap: break-word; line-height: 1.1; }
+
+.pattern { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--glow-soft, #f6e8c9); }
+.pick { display: block; padding: 10px 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.pick .pv { display: block; font-family: var(--font-read); line-height: 1.45; }
+.pick .tiny { display: block; margin-top: 4px; }
+.pattern.care { background: transparent; border: 1px solid var(--line); }

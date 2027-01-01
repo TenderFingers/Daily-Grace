@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, moodLog: [], pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], placed: {}, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: true, anchor: '', pressed: [], gold: 0, moodLog: [], pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], placed: {}, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -684,7 +684,7 @@
     { k: 'anxious', label: 'Anxious', p: 'still', d: 11 }, { k: 'tired', label: 'Worn out', p: 'still', d: 3 },
     { k: 'grateful', label: 'Grateful', p: 'psalms', d: 12 }, { k: 'joyful', label: 'Joyful', p: 'fruit', d: 3 },
     { k: 'grieving', label: 'Grieving', p: 'whole', d: 5 }, { k: 'lonely', label: 'Lonely', p: 'psalms', d: 4 },
-    { k: 'restless', label: 'Restless', p: 'psalms', d: 8 }, { k: 'weighed', label: 'Weighed down', p: 'psalms', d: 9 },
+    { k: 'restless', label: 'Restless', p: 'psalms', d: 8 }, { k: 'weighed', label: 'Weighed down', p: 'psalms', d: 13 },
     { k: 'waiting', label: 'Waiting', p: 'psalms', d: 14 }, { k: 'sleepless', label: 'Can\u2019t sleep', p: 'night', d: 10 }
   ];
   var MOOD_SAY = {
@@ -703,6 +703,36 @@
     showQuiet(L);
   }
   var MOOD_COLOR = { grateful: '#e5b04f', joyful: '#f3c24f', anxious: '#7aa7c9', tired: '#a99bc4', grieving: '#8796a8', lonely: '#7f8fb8', restless: '#c9a37a', weighed: '#8c8fa0', waiting: '#9bbd9b', sleepless: '#6f7fa8' };
+  var HEAVY = ['anxious', 'tired', 'grieving', 'lonely', 'weighed', 'sleepless'], BRIGHT = ['grateful', 'joyful'];
+  function moodPick(k) {
+    var m = MOODS.filter(function (x) { return x.k === k; })[0], p = m && PATHS[m.p], d = p && getDay(p, m.d);
+    if (!d) return '';
+    var rows = p.scripture[m.d] || [], v = rows.length ? String(rows[0][1]).replace(/\s+/g, ' ').trim() : '';
+    for (var ri = 1; ri < rows.length && ri < 3 && !/[.!?”’"]$/.test(v) && v.length < 200; ri++) v += ' ' + String(rows[ri][1]).replace(/\s+/g, ' ').trim();
+    return '<a class="pick" href="#' + m.p + '-' + m.d + '">' + (v ? '<span class="pv">' + esc(v) + '</span>' : '') + '<span class="tiny muted">' + esc(d.ref) + ' · ' + esc(d.title) + '</span></a>';
+  }
+  function patternHtml(byDay) {
+    var t = dayNum(today()), w = [], w14 = [], i;
+    for (i = 0; i < 7; i++) { var a = byDay[dateOfDay(t - i)]; if (a) w.push(a); }
+    for (i = 0; i < 14; i++) { var b = byDay[dateOfDay(t - i)]; if (b) w14.push(b); }
+    var heavy = w.filter(function (k) { return HEAVY.indexOf(k) >= 0; }), bright = w.filter(function (k) { return BRIGHT.indexOf(k) >= 0; });
+    var out = '';
+    if (heavy.length >= 3 && heavy.length > w.length / 2) {
+      var ks = [], seen = {};
+      w.forEach(function (k) { if (HEAVY.indexOf(k) >= 0 && !seen[k]) { seen[k] = 1; ks.push(k); } });
+      ['anxious', 'weighed', 'lonely', 'tired'].forEach(function (k) { if (ks.length < 3 && !seen[k]) { seen[k] = 1; ks.push(k); } });
+      out += '<div class="pattern"><p class="small"><strong>Some of these days have felt heavy.</strong> Here are a few words to hold. Choose any that fit.</p>' + ks.slice(0, 3).map(moodPick).join('') + '</div>';
+    } else if (bright.length >= 3 && bright.length > w.length / 2) {
+      out += '<div class="pattern"><p class="small"><strong>Good things have been around you lately.</strong> Take a moment to give thanks.</p>' + moodPick('grateful') + '</div>';
+    }
+    var h14 = w14.filter(function (k) { return HEAVY.indexOf(k) >= 0; }).length;
+    var careDue = !state.careSeen || dayNum(today()) - dayNum(state.careSeen) >= 14;
+    if (w14.length >= 6 && h14 / w14.length >= 0.7 && careDue) {
+      out += '<div class="pattern care"><p class="small">If the heaviness has stayed with you, it can help to tell someone you trust, like a friend, a pastor or a counselor. If you are ever in crisis or thinking about hurting yourself, you can call or text 988 in the US, any time.</p><button class="linkish" id="careok" type="button">Thank you</button></div>';
+    }
+    return out;
+  }
+  var MOOD_SHORT = { weighed: 'Heavy', tired: 'Worn out', sleepless: 'Awake', grieving: 'Grieving' };
   function weekCard() {
     var log = state.moodLog || [];
     if (!log.length) return '';
@@ -712,9 +742,10 @@
       var key = dateOfDay(t - i), k = byDay[key], lbl = null;
       MOODS.forEach(function (m) { if (m.k === k) lbl = m.label; });
       if (k) n++;
-      cells += '<div class="wk"><span class="wkd" role="img" aria-label="' + names[(t - i + 4) % 7] + ': ' + (lbl ? esc(lbl) : 'no check-in') + '" style="' + (k ? 'background:' + (MOOD_COLOR[k] || '#ccc') : '') + '"></span><span class="tiny muted">' + names[(t - i + 4) % 7] + '</span>' + (lbl ? '<span class="tiny">' + esc(lbl) + '</span>' : '<span class="tiny muted">&nbsp;</span>') + '</div>';
+      cells += '<div class="wk"><span class="wkd" role="img" aria-label="' + names[(t - i + 4) % 7] + ': ' + (lbl ? esc(lbl) : 'no check-in') + '" style="' + (k ? 'background:' + (MOOD_COLOR[k] || '#ccc') : '') + '"></span><span class="tiny muted">' + names[(t - i + 4) % 7] + '</span>' + (lbl ? '<span class="tiny">' + esc(MOOD_SHORT[k] || lbl) + '</span>' : '<span class="tiny muted">&nbsp;</span>') + '</div>';
     }
     return '<section class="card week"><p class="eyebrow">Your heart this week</p><div class="wkrow">' + cells + '</div>' +
+      patternHtml(byDay) +
       '<p class="muted small">' + (n ? 'You checked in ' + n + (n === 1 ? ' time' : ' times') + ' this week. Every feeling is welcome here.' : 'No check-ins this week. Whenever you like.') + ' This stays on your phone.</p>' +
       '<button class="linkish" id="moodclear" type="button">Clear my mood history</button></section>';
   }
@@ -1573,6 +1604,7 @@
       x = Math.max(16, Math.min(284, x)); y = Math.max(70, Math.min(150, y));
       state.placed = state.placed || {}; state.placed[placing] = { x: x, y: y }; placing = null; save(); sparkle(false); buzz(10); toast('Placed'); route();
     });
+    on('careok', 'click', function () { state.careSeen = today(); save(); route(); });
     on('moodclear', 'click', function (e) {
       var b = e.currentTarget;
       if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to clear it for good'; setTimeout(function () { if (b.parentNode) { b.setAttribute('data-sure', '0'); b.textContent = 'Clear my mood history'; } }, 4000); return; }
