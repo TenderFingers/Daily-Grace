@@ -174,9 +174,12 @@ async function sendDue(env, nowMs) {
         if (lp.minutes >= want && lp.minutes < want + 15 && s[slots[q][1]] !== lp.date) { due = slots[q][1]; break; }
       }
       if (!due) continue;
-      var r = await sendPush(env, s.endpoint, Math.floor(nowMs / 1000));
+      var r;
+      try { r = await sendPush(env, s.endpoint, Math.floor(nowMs / 1000)); }
+      catch (e) { s.dbg = { t: nowMs, err: String((e && e.message) || e).slice(0, 200) }; await env.SUBS.put(k, JSON.stringify(s)); continue; }
       if (r.status === 404 || r.status === 410) { await env.SUBS.delete(k); continue; }
-      if (r.ok) { s[due] = lp.date; await env.SUBS.put(k, JSON.stringify(s)); sent++; }
+      if (r.ok) { s[due] = lp.date; delete s.dbg; await env.SUBS.put(k, JSON.stringify(s)); sent++; }
+      else { s.dbg = { t: nowMs, status: r.status, body: (await r.text().catch(function () { return ''; })).slice(0, 200) }; await env.SUBS.put(k, JSON.stringify(s)); }
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
@@ -224,6 +227,10 @@ export default {
       return json(env, req, { error: e.message || 'error' }, e.status && e.status < 500 ? 400 : 500);
     }
   },
-  async scheduled(event, env) { await sendDue(env, event.scheduledTime || Date.now()); }
+  async scheduled(event, env) {
+    var t = event.scheduledTime || Date.now(), info = { t: t };
+    try { info.sent = await sendDue(env, t); } catch (e) { info.err = String((e && e.message) || e).slice(0, 200); }
+    await env.SUBS.put('dbg:cron', JSON.stringify(info));
+  }
 };
 export { signToken, readToken, sendDue, localParts, vapidJwt };

@@ -1642,8 +1642,12 @@
       var e2 = document.getElementById('rtime2'); if (e2) state.reminder2 = e2.value;
       save();
       document.getElementById('rstatus').textContent = (state.reminder ? 'Saved: ' + state.reminder : 'Nothing saved yet.') + (state.reminder2 ? ' · Evening: ' + state.reminder2 : '');
-      if (state.pushOn && pushSupported() && (state.reminder || state.reminder2)) syncPush().catch(function () { /* ignore */ });
-      toast('Saved');
+      var pm = document.getElementById('pushmsg');
+      if (state.pushOn && pushSupported() && (state.reminder || state.reminder2)) {
+        if (pm) pm.textContent = 'Reminders are on for ' + [state.reminder, state.reminder2].filter(Boolean).join(' and ') + '.';
+        syncPush().then(function () { toast('Saved. Reminder updated'); })
+          .catch(function () { toast('Saved here, but the reminder could not be updated. Try again'); if (pm) pm.textContent = 'Saved on this device, but the reminder did not update. Tap Save time again.'; });
+      } else { toast('Saved'); }
     });
     on('trial', 'click', function () {
       state.trialTap = true; save();
