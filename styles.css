@@ -308,3 +308,12 @@ svg.garden.placing { cursor: crosshair; outline: 3px dashed var(--accent); outli
 .amen .muted { color: var(--ink); opacity: 0.85; }
 .milestone .btn.ghost { border-color: var(--muted); color: var(--ink); }
 .amen .eyebrow { color: var(--ink); opacity: 0.8; }
+
+/* Amen moment: lines appear on their own, or one per tap; no buttons */
+.amenfx.tap p { animation: none; opacity: 0; transition: opacity 2.2s ease; }
+.amenfx.tap p.show { opacity: 1; }
+.amenfx.tap p.show.quick { transition-duration: .5s; }
+.amenfx.tap p.hint { position: absolute; bottom: 44px; left: 0; right: 0; margin: 0 auto; font-size: 0.95rem; font-style: italic; color: #8a5a00; }
+.amenfx.tap:focus { outline: none; }
+
+.amenfx.tap p.verse { font-size: 1.5rem; font-style: italic; line-height: 1.5; }

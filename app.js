@@ -48,7 +48,7 @@
 
   // ---------- state ----------
   function fresh() {
-    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], placed: {}, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
+    return { done: {}, notes: {}, doneLent: {}, notesLent: {}, doneAdvent: {}, notesAdvent: {}, doneEaster: {}, notesEaster: {}, doneTide: {}, notesTide: {}, doneXmas: {}, notesXmas: {}, doneStill: {}, notesStill: {}, doneAbide: {}, notesAbide: {}, doneWhole: {}, notesWhole: {}, doneSermon: {}, notesSermon: {}, doneFruit: {}, notesFruit: {}, doneLords: {}, notesLords: {}, doneGrace: {}, notesGrace: {}, donePsalms: {}, notesPsalms: {}, doneNight: {}, notesNight: {}, reminder2: '', pushOn2: false, nightOn: false, nightStart: '18:00', group: null, doneCountry: {}, notesCountry: {}, price: null, unlock: null, pushOn: false, mood: null, firstSeen: null, lastOpenPing: null, welcomed: false, goal: null, haptics: true, sounds: false, anchor: '', pressed: [], gold: 0, moodLog: [], pet: null, xp: null, lvlSeen: 1, chestDate: '', thanks: '', decor: [], placed: {}, people: [], peopleShift: 0, watered: '', waterCount: 0, prayedFor: {}, milestones: [], recapSeen: '', trialTap: false, churchInterest: false, churchNote: '', reminder: '', path: 'start', testMode: false };
   }
   function load() {
     var s = null, isNew = false;
@@ -222,19 +222,30 @@
     if (jp.pressedRef) L.push(['Pressed in your book: ' + jp.pressedRef, 'small']);
     if (jp.tomorrow) L.push(['Tomorrow: ' + jp.tomorrow + (state.anchor ? '. Tomorrow, after ' + state.anchor + ', a quiet minute.' : ''), 'small']);
     L.push(['God is good.', 'small']);
-    var calm = reducedMotion(), D = 2200;
-    var box = document.createElement('div'); box.id = 'amenfx'; box.className = 'amenfx' + (calm ? ' calm' : ''); box.setAttribute('role', 'status');
-    L.forEach(function (l, i) {
-      var p = document.createElement('p'); p.className = l[1]; p.textContent = l[0];
-      if (!calm) p.style.animationDelay = (0.5 + i * D / 1000).toFixed(2) + 's';
-      box.appendChild(p);
-    });
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn amenbtn'; btn.textContent = 'Skip'; box.appendChild(btn);
-    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
-    box.addEventListener('click', close);
+    showQuiet(L);
+  }
+  // the quiet tap-through screen shared by the Amen moment and the mood check-in
+  function showQuiet(L) {
+    var old2 = document.getElementById('amenfx'); if (old2 && old2.parentNode) old2.parentNode.removeChild(old2);
+    var calm = reducedMotion(), D = 2200, shown = 0, timer = null, ready = false;
+    var box = document.createElement('div'); box.id = 'amenfx'; box.className = 'amenfx tap' + (calm ? ' calm' : ''); box.setAttribute('role', 'status'); box.tabIndex = 0;
+    var els = L.map(function (l) { var p = document.createElement('p'); p.className = l[1]; p.textContent = l[0]; box.appendChild(p); return p; });
+    var hint = document.createElement('p'); hint.className = 'small hint'; hint.textContent = 'Tap to continue'; box.appendChild(hint);
+    function close() { clearTimeout(timer); document.removeEventListener('keydown', onKey); if (box.parentNode) box.parentNode.removeChild(box); }
+    function reveal(quick) {
+      if (shown < els.length) { els[shown].className += ' show' + (quick ? ' quick' : ''); shown++; }
+      clearTimeout(timer);
+      if (shown < els.length) timer = setTimeout(function () { reveal(false); }, D);
+      else timer = setTimeout(function () { hint.className += ' show'; ready = true; }, D);
+    }
+    function onTap() { if (shown < els.length) reveal(true); else if (ready) close(); else { clearTimeout(timer); hint.className += ' show quick'; ready = true; } }
+    function onKey(e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } }
+    box.addEventListener('click', onTap);
+    document.addEventListener('keydown', onKey);
     document.body.appendChild(box);
-    if (calm) btn.textContent = 'Continue'; else setTimeout(function () { btn.textContent = 'Continue'; }, 500 + L.length * D);
-    btn.focus();
+    if (calm) { els.forEach(function (p) { p.className += ' show'; }); shown = els.length; hint.className += ' show'; ready = true; }
+    else timer = setTimeout(function () { reveal(false); }, 400);
+    box.focus();
   }
   // ---------- first-run welcome, one quiet screen at a time ----------
   function showWelcomeFlow() {
@@ -676,6 +687,21 @@
     { k: 'restless', label: 'Restless', p: 'psalms', d: 8 }, { k: 'weighed', label: 'Weighed down', p: 'psalms', d: 9 },
     { k: 'waiting', label: 'Waiting', p: 'psalms', d: 14 }, { k: 'sleepless', label: 'Can\u2019t sleep', p: 'night', d: 10 }
   ];
+  var MOOD_SAY = {
+    anxious: 'You do not have to carry it alone.', tired: 'Rest counts too.', grateful: 'Hold on to the good you noticed.', joyful: 'May it overflow.',
+    grieving: 'I am so sorry. You are not alone in this.', lonely: 'You are not forgotten.', restless: 'Let us slow down together.',
+    weighed: 'It is a lot to carry. You do not carry it alone.', waiting: 'Waiting is hard. You are not waiting alone.', sleepless: 'You are not alone in the night.'
+  };
+  function showMoodAmen(m) {
+    var d = PATHS[m.p] && getDay(PATHS[m.p], m.d); if (!d) return;
+    var rows = PATHS[m.p].scripture[m.d] || [], v = rows.length ? String(rows[0][1]).trim() : '';
+    if (v.length < 70 && rows.length > 1) v += ' ' + String(rows[1][1]).trim();
+    var L = [['Thank you for saying that.', 'big'], [MOOD_SAY[m.k] || 'You are held.', '']];
+    if (v) L.push([v.replace(/\s+/g, ' '), 'verse']);
+    L.push([d.ref, 'small']);
+    L.push(['Your prayer is waiting whenever you are ready.', 'small']);
+    showQuiet(L);
+  }
   function checkinCard() {
     var cur = state.mood && state.mood.date === today() ? state.mood.k : null, m = null;
     MOODS.forEach(function (x) { if (x.k === cur) m = x; });
@@ -1498,7 +1524,10 @@
     document.querySelectorAll('[data-mood]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-mood');
-        state.mood = k ? { k: k, date: today() } : null; save(); route();
+        state.mood = k ? { k: k, date: today() } : null;
+        if (k) { state.moodLog = (state.moodLog || []).filter(function (e) { return e.d !== today(); }); state.moodLog.push({ d: today(), k: k }); if (state.moodLog.length > 400) state.moodLog = state.moodLog.slice(-400); }
+        save(); route();
+        if (k) { var mm = MOODS.filter(function (x) { return x.k === k; })[0]; if (mm) showMoodAmen(mm); }
       });
     });
     document.querySelectorAll('[data-pick]').forEach(function (b) {
