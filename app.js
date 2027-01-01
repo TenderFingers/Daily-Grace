@@ -491,7 +491,13 @@
   // ---------- small moments of feedback (no pressure, never required) ----------
   var audioCtx = null;
   function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function buzz(p) { if (state.haptics !== false && navigator.vibrate) { try { navigator.vibrate(p || 10); } catch (e) { /* no haptics */ } } }
+  // Android phones barely register pulses under about 25ms, so every buzz pulse is at least that long
+  function buzz(p) {
+    if (state.haptics === false || !navigator.vibrate) return;
+    var pat = (Array.isArray(p) ? p : [p || 10]).map(function (v, i) { return i % 2 === 0 ? Math.max(25, v) : v; });
+    try { navigator.vibrate(pat.length === 1 ? pat[0] : pat); } catch (e) { /* no haptics */ }
+  }
+  function firefoxAndroid() { return /Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent); }
   function chime(freq, delay) {
     if (!state.sounds) return;
     try {
@@ -511,7 +517,7 @@
   function anchorLine(tomorrow) { return state.anchor ? (tomorrow ? 'Tomorrow, after ' : 'After ') + esc(state.anchor) + ', a quiet minute.' : ''; }
   function surprise() {
     var n = (state.waterCount || 0); ORDER.forEach(function (id) { if (PATHS[id]) n += doneCount(PATHS[id]); });
-    if ((n * 13 + 5) % 11 === 0) { state.gold = (state.gold || 0) + 1; save(); setTimeout(function () { toast('A golden visitor stopped by. That one is rare.'); sparkle(true); buzz([15, 30, 15, 30, 15]); burst(window.innerWidth / 2, 200, 30); }, 1500); return; }
+    if ((n * 13 + 5) % 11 === 0) { state.gold = (state.gold || 0) + 1; save(); setTimeout(function () { toast('A golden visitor stopped by. That one is rare.'); sparkle(true); buzz([30, 40, 30, 40, 90]); burst(window.innerWidth / 2, 200, 30); }, 1500); return; }
     if ((n * 7 + 3) % 3 !== 0) return;
     setTimeout(function () { toast(VISITORS[n % VISITORS.length]); chime(1175, 0); chime(1568, 0.09); buzz(12); }, 1500);
   }
@@ -1118,7 +1124,7 @@
       '<p class="muted small" id="rstatus">' + (state.reminder ? 'Saved: ' + esc(state.reminder) : 'Nothing saved yet.') + (state.reminder2 ? ' · Evening: ' + esc(state.reminder2) : '') + '</p>' + note + '</section>' +
       '<section class="card"><h2>My cue</h2><p class="read">Attach prayer to something you already do. Pick one, or write your own.</p><div class="chips" id="achips">' + ANCHORS.map(function (a) { return '<button class="chip' + (state.anchor === a ? ' on' : '') + '" type="button" data-an="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div><label for="anchor">Or your own</label><input type="text" id="anchor" maxlength="40" placeholder="for example, I pour my tea" value="' + esc(state.anchor) + '"><p class="muted small">You will see it as a gentle line, like “After my morning coffee, a quiet minute.” Clear the box to remove it.</p></section>' +
       '<section class="card"><h2>Feel and sound</h2><p class="read">Small touches that make each moment feel good. Turn any of them off.</p>' +
-      '<label class="check"><input type="checkbox" id="haptics"' + (state.haptics !== false ? ' checked' : '') + '> Gentle vibration on taps (where your phone allows it)</label>' +
+      '<label class="check"><input type="checkbox" id="haptics"' + (state.haptics !== false ? ' checked' : '') + '> Gentle vibration on taps (where your phone allows it)</label>' + (firefoxAndroid() ? '<p class="muted small">Firefox on Android does not allow websites to vibrate. Chrome does.</p>' : '') +
       '<label class="check"><input type="checkbox" id="sounds"' + (state.sounds ? ' checked' : '') + '> Soft chimes</label></section>' +
       '<section class="card"><h2>Night Prayer</h2><p class="read">A short prayer to end your day. It is never automatic. If you turn this on, a quiet option appears on Today after the time you choose.</p>' +
       '<label class="check"><input type="checkbox" id="nighton"' + (state.nightOn ? ' checked' : '') + '> Offer Night Prayer on Today</label>' +
@@ -1449,7 +1455,7 @@
       on('breathe', 'click', function () { startBreath(d && d.pause); });
       on('complete', 'click', function (e) {
         if (!isDone(p, n)) {
-          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([20, 40, 20]); surprise(); addXp(10);
+          var cr = e.currentTarget.getBoundingClientRect(); burst(cr.left + cr.width / 2, cr.top, 22); sparkle(false); buzz([30, 50, 30, 50, 70]); surprise(); addXp(10);
           var before = stageOf(totalPrayers());
           doneMap(p)[n] = today();
           var dd = getDay(p, n), nx = p.days[n];
@@ -1560,7 +1566,7 @@
     });
     on('water', 'click', function (e) {
       if (state.watered === today()) return;
-      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 8); chime(700); buzz([10, 30, 10]);
+      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 8); chime(700); buzz([30, 40, 30]);
       state.watered = today(); state.waterCount = (state.waterCount || 0) + 1; addXp(3); save();
       toast(encourage()); rainNow = true; route(); rainNow = false;
     });
@@ -1618,7 +1624,7 @@
       if (next) { state.decor.push(next[0]); state.placed = state.placed || {}; var sl = SLOTS[next[0]]; if (sl) state.placed[next[0]] = { x: sl[0], y: sl[1] }; msg = 'You found a ' + next[1].toLowerCase() + ' and it is already in your garden. Tap it in Garden treasures to move it.'; }
       else msg = BLESSINGS[(state.xp || 0) % BLESSINGS.length];
       addXp(5); save();
-      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 26); sparkle(true); buzz([15, 30, 15, 30, 15]);
+      var r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 26); sparkle(true); buzz([30, 40, 30, 40, 90]);
       toast(msg); route();
     });
     on('invite', 'click', function () { shareText('I am praying a little each day with Seedtime. Want to walk with me?'); });
@@ -1627,7 +1633,7 @@
     on('petchange', 'click', function () { state.pet = null; save(); route(); });
     on('anchor', 'input', function (e) { state.anchor = e.target.value.slice(0, 40); save(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-an]'), function (b) { b.addEventListener('click', function () { state.anchor = b.getAttribute('data-an'); save(); var a = document.getElementById('anchor'); if (a) a.value = state.anchor; toast('Saved: after ' + state.anchor); }); });
-    on('haptics', 'change', function (e) { state.haptics = e.target.checked; save(); buzz(15); });
+    on('haptics', 'change', function (e) { state.haptics = e.target.checked; save(); buzz(80); });
     on('sounds', 'change', function (e) { state.sounds = e.target.checked; save(); chime(660); });
     on('nighton', 'change', function (e) { state.nightOn = e.target.checked; save(); toast(state.nightOn ? 'Night Prayer will be offered' : 'Night Prayer is off'); });
     on('nightstart', 'change', function (e) { if (e.target.value) { state.nightStart = e.target.value; save(); toast('Saved'); } });
