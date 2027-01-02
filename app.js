@@ -220,7 +220,7 @@
     if (lvlUp) L.push(['Level ' + lvlUp.n + ': ' + lvlUp.title + '.', '']);
     if (jp.milestone) L.push([jp.milestone.title + '. ' + jp.milestone.msg, '']);
     if (jp.pressedRef) L.push(['Pressed in your book: ' + jp.pressedRef, 'small']);
-    if (jp.tomorrow) L.push(['Tomorrow: ' + jp.tomorrow + (state.anchor ? '. Tomorrow, after ' + state.anchor + ', a quiet minute.' : ''), 'small']);
+    if (jp.tomorrow) { L.push(['Up next: ' + jp.tomorrow, 'small']); if (state.anchor) L.push(['Tomorrow, after ' + state.anchor + ', a quiet minute.', 'small']); }
     L.push(['God is good.', 'small']);
     showQuiet(L);
   }
@@ -967,7 +967,7 @@
         '<p class="read">' + (jp.finished ? 'A new flower joins your garden. ' : 'Your garden grew a little. ') + (jp.stageUp ? 'It is now ' + esc(jp.stage.toLowerCase()) + '. ' : '') + '</p>' +
         (lvlUp ? '<p class="levelup">Level ' + lvlUp.n + ': ' + esc(lvlUp.title) + '. Your garden is flourishing.</p>' : '') +
         (jp.pressedRef ? '<p class="pressed-line">Pressed in your book: ' + esc(jp.pressedRef) + '</p>' : '') +
-        (jp.tomorrow ? '<p class="teaser">Tomorrow: ' + esc(jp.tomorrow) + (state.anchor ? '. ' + anchorLine(true) : '') + '</p>' : '') +
+        (jp.tomorrow ? '<div class="teaser"><p class="eyebrow">Up next</p><p class="teaser-title">' + esc(jp.tomorrow) + '</p>' + (state.anchor ? '<p class="muted small">' + anchorLine(true) + '</p>' : '') + '</div>' : '') +
         '<p class="muted small">It grows because you showed up. Grace upon grace.</p>' +
         (jp.milestone ? '<div class="milestone"><h3>' + esc(jp.milestone.title) + '</h3><p class="read">' + esc(jp.milestone.msg) + '</p><button class="btn ghost" id="msshare" type="button">Share this</button></div>' : '') + '</section>';
     }
